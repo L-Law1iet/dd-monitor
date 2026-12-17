@@ -24,6 +24,7 @@ from urllib.parse import parse_qs, urlsplit
 import eventernote as en
 import store
 from limits import Limiter
+from settings import C, OVERRIDE
 
 STATIC = Path(__file__).parent / "static"
 HOST = os.environ.get("DD_HOST", "127.0.0.1")
@@ -31,18 +32,20 @@ PORT = int(os.environ.get("DD_PORT", "8070"))
 PUBLIC_URL = os.environ.get("DD_PUBLIC_URL", f"http://127.0.0.1:{PORT}").rstrip("/")
 COOKIE = "dd_session"
 MAX_BODY = 16 * 1024
-MAX_CONNECTIONS = 64
-MAX_INVITED = 30
-MAX_REGISTERED = 200   # 自行註冊的帳號
-MAX_GUESTS = 2000
-MAX_FOLLOWS = 100
+# 數值說明見 config.default.toml
+_req, _acc = C["requests"], C["accounts"]
+MAX_CONNECTIONS = _req["max_connections"]
+MAX_INVITED = _acc["max_invited"]
+MAX_REGISTERED = _acc["max_registered"]
+MAX_GUESTS = _acc["max_guests"]
+MAX_FOLLOWS = _acc["max_follows"]
 
-ip_limit = Limiter(burst=300, every=0.25)        # 每個來源 IP 的所有請求
-user_limit = Limiter(burst=200, every=0.5)       # 每個帳號的 API 請求
-login_ip_limit = Limiter(burst=10, every=60)     # 每個 IP 的登入／註冊嘗試
-guest_ip_limit = Limiter(burst=10, every=600)    # 每個 IP 建立訪客
-guest_all_limit = Limiter(burst=60, every=60)    # 全站建立訪客
-login_name_limit = Limiter(burst=20, every=30)   # 每個帳號名稱的登入嘗試
+ip_limit = Limiter(**_req["per_ip"])
+user_limit = Limiter(**_req["per_account"])
+login_ip_limit = Limiter(**_req["login_per_ip"])
+login_name_limit = Limiter(**_req["login_per_name"])
+guest_ip_limit = Limiter(**_req["guest_create_per_ip"])
+guest_all_limit = Limiter(**_req["guest_create_total"])
 
 
 def parse_en_user(raw):
@@ -363,6 +366,8 @@ if __name__ == "__main__":
         print(f"Valid for 7 days, works once:\n{PUBLIC_URL}/join#{store.new_invite(uid)}")
         sys.exit()
     threading.Thread(target=janitor, daemon=True).start()
+    if OVERRIDE.exists():
+        print(f"Using settings from {OVERRIDE}", flush=True)
     print(f"DD Monitor is running on port {PORT}", flush=True)
     try:
         Server((HOST, PORT), Handler).serve_forever()

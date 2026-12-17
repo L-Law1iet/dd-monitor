@@ -1,0 +1,47 @@
+# DD Monitor rate limits and quotas — the defaults.
+#
+# Don't edit this file. To change a value, create data/config.toml containing only the
+# settings you want to change, under the same section names, then run
+# `docker compose restart`. Unknown names and invalid values stop the server at startup.
+#
+# Times are in seconds. A limiter `{ burst = B, every = S }` allows B requests in a row,
+# then gives back one every S seconds.
+
+# Requests this site sends to Eventernote
+[eventernote]
+min_interval = 1.0           # minimum gap between any two requests, site-wide
+daily_max = 5000             # site-wide requests per day (counted in Japan time)
+timeout = 15.0               # give up on a request after this long
+max_pages = 10               # pages read per upcoming-events list (100 events each)
+history_pages = 30           # pages read for attended-event stats
+max_waiting = 30             # requests allowed to queue at once, site-wide
+max_waiting_per_user = 4     # ... per account (guests: per IP)
+max_waiting_public = 20      # ... for guests and self-registered accounts combined
+user_budget = { burst = 150, every = 10.0 }    # per account (guests: per IP)
+public_budget = { burst = 300, every = 43.0 }  # guests and self-registered accounts combined
+
+# Shared cache of Eventernote pages, used by every account
+[cache]
+events_ttl = 10800                 # event lists and search results
+refresh_min_age = 600              # "Refresh" won't refetch event lists newer than this
+favorites_ttl = 60                 # Eventernote favorites
+favorites_refresh_min_age = 15     # "Refresh" won't refetch favorites newer than this
+history_ttl = 86400                # attended-event pages after the first
+keep_days = 7                      # delete cached pages older than this from disk
+
+# Requests people send to this site
+[requests]
+max_connections = 64
+per_ip = { burst = 300, every = 0.25 }
+per_account = { burst = 200, every = 0.5 }
+login_per_ip = { burst = 10, every = 60.0 }          # also covers sign-ups and invite links
+login_per_name = { burst = 20, every = 30.0 }
+guest_create_per_ip = { burst = 10, every = 600.0 }
+guest_create_total = { burst = 60, every = 60.0 }
+
+[accounts]
+max_invited = 30
+max_registered = 200         # accounts people created themselves
+max_guests = 2000
+max_follows = 100            # per account or guest
+guest_days = 90              # delete guests who haven't visited for this long

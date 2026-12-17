@@ -15,27 +15,31 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from limits import Limiter
+from settings import C
 
 BASE = "https://www.eventernote.com"
 CACHE_DIR = Path(__file__).parent / "data" / "cache"
-CACHE_TTL = 3 * 3600      # 秒；所有使用者共用同一份快取
-FORCE_MIN_AGE = 600       # 「重新整理」也不會重抓 10 分鐘內的資料
-FAVORITES_TTL = 60
-FAVORITES_FORCE_AGE = 15
-CACHE_KEEP = 7 * 86400    # 超過就從磁碟清除
-MIN_INTERVAL = 1.0        # 兩次對外請求的最短間隔（全站合計）
-DAILY_MAX = 5000          # 全站每日對外請求上限
-MAX_WAITING = 30          # 全站同時排隊上限
-MAX_WAITING_USER = 4      # 每人同時排隊上限
-MAX_WAITING_PUBLIC = 20   # 訪客與自行註冊者合計的排隊上限，其餘保留給受邀者
-MAX_PAGES = 10
-HISTORY_PAGES = 30       # 參加紀錄最多讀 3000 場
-HISTORY_TTL = 86400      # 舊的參加紀錄很少變動，第 2 頁以後快取 1 天
+# 數值說明見 config.default.toml
+_up, _cache = C["eventernote"], C["cache"]
+CACHE_TTL = _cache["events_ttl"]
+FORCE_MIN_AGE = _cache["refresh_min_age"]
+FAVORITES_TTL = _cache["favorites_ttl"]
+FAVORITES_FORCE_AGE = _cache["favorites_refresh_min_age"]
+HISTORY_TTL = _cache["history_ttl"]
+CACHE_KEEP = _cache["keep_days"] * 86400
+MIN_INTERVAL = _up["min_interval"]
+DAILY_MAX = _up["daily_max"]
+TIMEOUT = _up["timeout"]
+MAX_PAGES = _up["max_pages"]
+HISTORY_PAGES = _up["history_pages"]
+MAX_WAITING = _up["max_waiting"]
+MAX_WAITING_USER = _up["max_waiting_per_user"]
+MAX_WAITING_PUBLIC = _up["max_waiting_public"]  # 其餘排隊位置保留給受邀者
 MAX_BYTES = 5 * 1024 * 1024
 
-_user_budget = Limiter(burst=150, every=10)  # 每人對外請求額度
-# 訪客與自行註冊者共用的額度（約每日 2000 次），陌生人用完也不影響受邀者
-_public_budget = Limiter(burst=300, every=43)
+_user_budget = Limiter(**_up["user_budget"])
+# 訪客與自行註冊者共用，陌生人用完也不影響受邀者
+_public_budget = Limiter(**_up["public_budget"])
 _net_lock = threading.Lock()                 # 持有者才能對外請求，並保護下列 _net
 _net = {"last": 0.0, "day": "", "count": 0, "fails": 0, "blocked_until": 0.0}
 _wait_lock = threading.Lock()
@@ -83,7 +87,7 @@ def _download(path):
     _net["count"] += 1
     try:
         req = urllib.request.Request(BASE + path, headers={"User-Agent": "Mozilla/5.0 (personal event viewer)"})
-        with urllib.request.urlopen(req, timeout=15) as res:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as res:
             body = res.read(MAX_BYTES).decode("utf-8", "replace")
         _net["fails"] = 0
         return body

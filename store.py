@@ -9,11 +9,13 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from settings import C
+
 DATA = Path(__file__).parent / "data"
 DB = DATA / "dd.sqlite3"
 SESSION_AGE = 400 * 86400  # 瀏覽器允許的上限；每次開網頁都會重新起算
 INVITE_AGE = 7 * 86400
-GUEST_AGE = 90 * 86400      # 訪客這麼久沒開網頁就刪除
+GUEST_AGE = C["accounts"]["guest_days"] * 86400  # 訪客這麼久沒開網頁就刪除
 _scrypt_slots = threading.Semaphore(2)  # 每次約 16 MB，避免大量登入吃光記憶體
 
 SCHEMA = """
