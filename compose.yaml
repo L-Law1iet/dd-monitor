@@ -1,0 +1,21 @@
+services:
+  dd-monitor:
+    build: .
+    container_name: dd-monitor
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:8070:8070"   # 只開給本機，由 Tailscale Funnel 轉送對外
+    environment:
+      DD_PUBLIC_URL: ${DD_PUBLIC_URL:-https://your-machine.your-tailnet.ts.net:8443}   # 在 .env 設定
+    volumes:
+      - ./data:/app/data        # 帳號、關注清單與快取
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: {max-size: 5m, max-file: "2"}

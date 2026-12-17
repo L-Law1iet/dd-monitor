@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DD Monitor</title>
+<script src="/i18n.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f4;--card:#fff;--ink:#1d2421;--mute:#65706b;--line:#dfe3e0;--acc:#0b6e55;--soft:#dff0e9;--warn:#9a4b00}
+@media(prefers-color-scheme:dark){:root{--bg:#131715;--card:#1c211f;--ink:#e6ebe8;--mute:#98a49e;--line:#303834;--acc:#66cdaa;--soft:#1f3a31;--warn:#f0a860}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Noto Sans TC","Noto Sans JP",sans-serif}
+:lang(ja) body{font-family:system-ui,"Noto Sans JP","Noto Sans TC",sans-serif}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 11px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1180px;margin:auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}
+.mute{color:var(--mute);font-size:13px}.err{color:var(--warn);font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.head{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
+.day{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.date b{display:block;font-size:17px;line-height:1.25;font-variant-numeric:tabular-nums}
+.date.soon b{color:var(--acc)}
+.evs{display:grid;gap:8px;min-width:0}
+.ev{display:flex;gap:11px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px}
+.ev img{width:52px;height:52px;object-fit:cover;border-radius:5px;flex:none}
+.ev>div{min-width:0;overflow-wrap:anywhere}.ev .t{font-weight:600}
+.tag{display:inline-block;background:var(--soft);color:var(--acc);border-radius:5px;padding:0 7px;font-size:12.5px;margin:4px 5px 0 0}
+.tag.warn{background:none;color:var(--warn);border:1px solid}
+.month{font-weight:600;color:var(--mute);padding:16px 0 6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{border-radius:20px;padding:2px 11px;font-size:13.5px}.chip[aria-pressed=true]{background:var(--soft);border-color:var(--acc);color:var(--acc)}
+dialog{width:min(520px,92vw);border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px}
+dialog::backdrop{background:#0007}
+dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dialog form input{flex:1;min-width:0}
+.row{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}.row span:first-child{flex:1;min-width:0}
+.list{max-height:230px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>DD Monitor</h1>
+    <span class="mute" id="status" role="status"></span>
+    <select id="lang" data-t-aria="language"></select>
+    <button id="refresh" data-t="refresh"></button>
+    <button id="open" data-t="settings"></button>
+  </header>
+  <div class="bar" id="guestBar" hidden><span class="mute" style="flex:1;min-width:220px" data-t="guestNote"></span><button id="toReg" data-t="createAccount"></button></div>
+  <div class="cols">
+    <section>
+      <div class="head"><h2 data-t="myEvents"></h2><span class="mute" id="mineInfo"></span></div>
+      <div id="mine"></div>
+    </section>
+    <section>
+      <div class="head"><h2 data-t="followedEvents"></h2><span class="mute" id="feedInfo"></span></div>
+      <div class="bar">
+        <input id="filter" type="search" data-t-ph="filterHint" data-t-aria="filterHint">
+        <select id="range" data-t-aria="range"><option value="30" data-t="within" data-n="30"></option><option value="90" data-t="within" data-n="90" selected></option><option value="9999" data-t="all"></option></select>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div id="feed"></div>
+    </section>
+  </div>
+</div>
+<dialog id="dlg" aria-labelledby="dlgT">
+  <div class="row" style="border:0"><h2 id="dlgT" style="flex:1" data-t="settings"></h2><button id="close" data-t="close"></button></div>
+  <section id="reg" hidden>
+    <div data-t="registerIntro"></div>
+    <form id="regForm" style="flex-wrap:wrap">
+      <input id="regName" required minlength="2" maxlength="24" autocomplete="username" autocapitalize="none" data-t-ph="name" data-t-aria="name">
+      <input id="regPw" type="password" required minlength="8" maxlength="128" autocomplete="new-password" data-t-ph="passwordHint" data-t-aria="password">
+      <button data-t="create"></button>
+    </form>
+  </section>
+  <section>
+    <label for="user" data-t="enLabel"></label>
+    <form id="userForm"><input id="user" required autocomplete="off" data-t-ph="idExample"><button data-t="saveImport"></button></form>
+    <div class="mute" data-t="importNote"></div>
+  </section>
+  <section>
+    <label for="q" data-t="addFollow"></label>
+    <form id="searchForm"><input id="q" required autocomplete="off" data-t-ph="searchHint"><button data-t="search"></button></form>
+    <div class="list" id="results"></div>
+  </section>
+  <section><div data-t="following"></div><div class="list" id="following"></div></section>
+  <section id="admin" hidden>
+    <div class="row" style="border:0"><span data-t="accounts"></span><button id="invite" data-t="invite"></button></div>
+    <div id="linkBox" hidden><div class="mute" id="linkNote"></div><div class="bar"><input id="link" readonly data-t-aria="link"><button id="copy" data-t="copy"></button></div></div>
+    <div class="list" id="users"></div>
+    <div class="mute" id="stats"></div>
+  </section>
+  <div class="row" style="border:0;margin-top:14px"><span class="mute" id="who"></span><button id="logout" data-t="logout"></button></div>
+  <p class="err" id="dlgErr" role="alert"></p>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+applyI18n();
+const SITE = 'https://www.eventernote.com';
+let cfg = {user: '', actors: [], today: ''}, mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
+
+// 一律用 textContent 建立節點，外部文字不會被當成 HTML
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.filter(k => k != null && k !== '' && k !== false));
+  return n;
+}
+async function api(path, body) {
+  const opt = body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {};
+  let r;
+  try { r = await fetch('/api/' + path, opt); } catch { throw Error(t('offline')); }
+  if (r.status === 401) { location.reload(); return new Promise(() => {}); }  // 登入失效時回到登入頁
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(Error(errorText(d)), {retryAfter: d.retryAfter});
+  return d;
+}
+// 伺服器要求稍候時自動重試，只用在背景載入
+async function patient(path, alive) {
+  for (let i = 0; ; i++) {
+    try { return await api(path); } catch (e) {
+      if (!e.retryAfter || e.retryAfter > 60 || i >= 8 || !alive()) throw e;
+      await new Promise(ok => setTimeout(ok, e.retryAfter * 1000 + Math.random() * 1000));
+    }
+  }
+}
+const fmt = (d, opt) => new Date(d).toLocaleDateString(LOCALE, {timeZone: 'UTC', ...opt});
+const daysTo = d => Math.round((Date.parse(d) - Date.parse(cfg.today)) / 864e5);
+const rel = n => n === 0 ? t('today') : n === 1 ? t('tomorrow') : t('inDays', {n});
+
+function card(e, tags) {
+  const time = [e.open && t('open', {t: e.open}), e.start && t('startAt', {t: e.start})].filter(Boolean).join('・');
+  return el('article', {className: 'ev'},
+    e.image && el('img', {src: e.image, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer'}),
+    el('div', {},
+      el('a', {className: 't', href: `${SITE}/events/${e.id}`, target: '_blank', rel: 'noopener', textContent: e.title}),
+      el('div', {className: 'mute', textContent: [time, e.place].filter(Boolean).join('｜') || t('noDetails')}),
+      ...tags));
+}
+function timeline(box, events, tagsOf) {
+  const out = [];
+  let month = '', date = '', evs;
+  for (const e of events) {
+    if (e.date.slice(0, 7) !== month) {
+      month = e.date.slice(0, 7);
+      out.push(el('div', {className: 'month', textContent: fmt(e.date, {year: 'numeric', month: 'long'})}));
+    }
+    if (e.date !== date) {
+      date = e.date;
+      const n = daysTo(date);
+      evs = el('div', {className: 'evs'});
+      out.push(el('div', {className: 'day'},
+        el('div', {className: 'date' + (n <= 7 ? ' soon' : '')}, el('b', {textContent: fmt(date, {month: LOCALE === 'en-US' ? 'short' : 'numeric', day: 'numeric'})}),
+          el('span', {className: 'mute', textContent: t('weekday', {d: fmt(date, {weekday: 'short'})})}), el('div', {className: 'mute', textContent: rel(n)})), evs));
+    }
+    evs.append(card(e, tagsOf(e)));
+  }
+  box.replaceChildren(...out);
+}
+const note = (box, text, cls = 'mute') => box.replaceChildren(el('p', {className: cls, textContent: text}));
+
+function render() {
+  const names = new Map(cfg.actors.map(a => [a.id, a.name]));
+  $('guestBar').hidden = $('reg').hidden = !cfg.guest;
+  $('who').textContent = cfg.guest ? t('guest') : t('loggedInAs', cfg);
+  // 我的活動
+  $('mineInfo').textContent = mine ? t('eventCount', {n: mine.events.length}) : '';
+  if (!cfg.user) note($('mine'), t('needId'));
+  else if (mineErr) note($('mine'), mineErr, 'err');
+  else if (!mine) note($('mine'), t('loading'));
+  else if (!mine.events.length) note($('mine'), t('noMyEvents'));
+  else timeline($('mine'), mine.events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: a.name})));
+
+  // 關注藝人：合併同一場活動
+  const merged = new Map();
+  for (const a of cfg.actors) for (const e of feeds[a.id]?.events || []) {
+    if (!merged.has(e.id)) merged.set(e.id, {...e, by: []});
+    merged.get(e.id).by.push(a.id);
+  }
+  const kw = $('filter').value.trim().toLowerCase(), range = +$('range').value;
+  const inRange = [...merged.values()].filter(e => daysTo(e.date) <= range);
+  const shown = inRange.filter(e => (only == null || e.by.includes(only)) &&
+      (!kw || [e.title, e.place, ...e.actors.map(a => a.name)].join(' ').toLowerCase().includes(kw)))
+    .sort((a, b) => (a.date + (a.start || a.open || '99')).localeCompare(b.date + (b.start || b.open || '99')));
+  $('chips').replaceChildren(...cfg.actors.map(a => {
+    const c = inRange.filter(e => e.by.includes(a.id)).length;
+    const b = el('button', {className: 'chip', textContent: `${a.name} ${errors[a.id] ? t('loadFailed') : feeds[a.id] ? c : '…'}`, title: errors[a.id] || ''});
+    b.setAttribute('aria-pressed', only === a.id);
+    b.onclick = () => { only = only === a.id ? null : a.id; render(); };
+    return b;
+  }));
+  const loading = cfg.actors.filter(a => !feeds[a.id] && !errors[a.id]).length;
+  $('feedInfo').textContent = cfg.actors.length ? t('eventCount', {n: shown.length}) : '';
+  const joined = new Set(mine?.events.map(e => e.id)), busy = new Set(mine?.events.map(e => e.date));
+  if (!cfg.actors.length) note($('feed'), t('noFollows'));
+  else if (!shown.length) note($('feed'), loading ? t('loading') : t('noMatch'));
+  else timeline($('feed'), shown, e => [
+    ...e.by.map(id => el('span', {className: 'tag', textContent: names.get(id)})),
+    joined.has(e.id) ? el('span', {className: 'tag', textContent: t('joined')})
+      : busy.has(e.date) ? el('span', {className: 'tag warn', textContent: t('conflict')}) : null]);
+
+  const loaded = [mine, ...cfg.actors.map(a => feeds[a.id])].filter(Boolean);
+  $('status').textContent = loading ? t('loadingLeft', {n: loading}) : loaded.length
+    ? t('dataTime', {time: new Date(Math.min(...loaded.map(x => x.fetchedAt)) * 1000).toLocaleString(LOCALE, {dateStyle: 'short', timeStyle: 'short'})}) + (loaded.some(x => x.stale) ? t('stale') : '') : '';
+
+  $('following').replaceChildren(...cfg.actors.map(a => el('div', {className: 'row'}, el('span', {textContent: a.name}),
+    el('button', {textContent: t('unfollow'), onclick: () => act(async () => { await setCfg(await api('unfollow', {id: a.id})); if (only === a.id) only = null; })}))));
+}
+async function setCfg(c) { cfg = {...cfg, ...c}; }
+async function load(force = false) {
+  const me = ++run, f = force ? 'force=1' : '';
+  if (force) { feeds = {}; mine = null; }
+  errors = {}; mineErr = '';
+  render();
+  const jobs = [];
+  if (cfg.user && !mine) jobs.push(async () => {
+    try { const d = await patient('mine?' + f, () => me === run); if (me === run) mine = d; } catch (e) { if (me === run) mineErr = e.message; }
+  });
+  for (const a of cfg.actors) if (!feeds[a.id]) jobs.push(async () => {
+    try { const d = await patient(`actor?id=${a.id}&${f}`, () => me === run); if (me === run) feeds[a.id] = d; } catch (e) { if (me === run) errors[a.id] = e.message; }
+  });
+  const worker = async () => { while (jobs.length && me === run) { await jobs.shift()(); if (me === run) render(); } };
+  await Promise.all([worker(), worker(), worker()]);
+}
+async function act(fn) {
+  $('dlgErr').textContent = '';
+  try { await fn(); load(); } catch (e) { $('dlgErr').textContent = e.message; }
+}
+async function busy(form, fn) {
+  const b = form.querySelector('button'); b.disabled = true;
+  try { await fn(); } finally { b.disabled = false; }
+}
+$('open').onclick = () => { $('user').value = cfg.user; $('dlgErr').textContent = ''; $('linkBox').hidden = true;
+  $('admin').hidden = !cfg.admin;
+  $('dlg').showModal(); if (cfg.admin) tryDo(loadAdmin); };
+$('toReg').onclick = () => { $('open').click(); $('regName').focus(); };
+$('regForm').onsubmit = ev => {
+  ev.preventDefault();
+  busy(ev.target, () => act(async () => { await setCfg(await api('register', {name: $('regName').value, password: $('regPw').value})); $('regPw').value = ''; }));
+};
+$('close').onclick = () => $('dlg').close();
+$('refresh').onclick = async () => { try { cfg = await api('config'); load(true); } catch (e) { $('status').textContent = e.message; } };
+$('filter').oninput = $('range').onchange = render;
+$('userForm').onsubmit = ev => {
+  ev.preventDefault();
+  busy(ev.target, () => act(async () => { await setCfg(await api('user', {user: $('user').value})); mine = null; $('user').value = cfg.user; if (cfg.skipped) $('dlgErr').textContent = t('skipped', {n: cfg.skipped}); }));
+};
+$('searchForm').onsubmit = ev => {
+  ev.preventDefault();
+  busy(ev.target, async () => {
+    $('dlgErr').textContent = '';
+    try {
+      const {actors} = await api('search?q=' + encodeURIComponent($('q').value));
+      if (!actors.length) return note($('results'), t('noResults'));
+      $('results').replaceChildren(...actors.map(a => {
+        const has = cfg.actors.some(x => x.id === a.id);
+        const b = el('button', {textContent: has ? t('following') : t('follow'), disabled: has});
+        b.onclick = () => act(async () => { await setCfg(await api('follow', {id: a.id, name: a.name})); b.textContent = t('following'); b.disabled = true; });
+        return el('div', {className: 'row'}, el('span', {}, a.name + ' ', el('span', {className: 'mute', textContent: a.kana})), b);
+      }));
+    } catch (e) { $('dlgErr').textContent = e.message; }
+  });
+};
+async function tryDo(fn) {
+  $('dlgErr').textContent = '';
+  try { await fn(); } catch (e) { $('dlgErr').textContent = e.message; }
+}
+async function showLink(id, text) {
+  const {token} = await api('admin/invite', {id});
+  $('link').value = `${location.origin}/join#${token}`;
+  $('linkNote').textContent = text; $('linkBox').hidden = false;
+}
+async function loadAdmin() {
+  const {users, stats} = await api('admin');
+  $('users').replaceChildren(...users.map(u => el('div', {className: 'row'},
+    el('span', {}, u.name + ' ', el('span', {className: 'mute', textContent: t(u.admin ? 'adminInfo' : u.invited ? 'invitedInfo' : 'registeredInfo', {n: u.follows})})),
+    el('button', {textContent: t('resetPassword'), onclick: () => tryDo(() => showLink(u.id, t('resetNote', u)))}),
+    !u.admin && el('button', {textContent: t('remove'), onclick: () => confirm(t('confirmDelete', u)) &&
+      tryDo(async () => { await api('admin/delete', {id: u.id}); await loadAdmin(); })}))));
+  $('stats').textContent = t('stats', stats) + (stats.pausedFor ? t('paused', stats) : '');
+}
+$('invite').onclick = () => tryDo(() => showLink(null, t('inviteNote')));
+$('copy').onclick = () => { $('link').select(); navigator.clipboard?.writeText($('link').value); };
+$('logout').onclick = () => (!cfg.guest || confirm(t('confirmGuestLogout'))) && tryDo(async () => { await api('logout', {}); location.reload(); });
+(async () => {
+  try { cfg = await api('config'); await load(); } catch (e) { $('status').textContent = e.message; }
+})();
+</script>
+</body>
+</html>
