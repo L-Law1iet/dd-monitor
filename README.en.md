@@ -35,7 +35,7 @@ You need Docker (with Compose) and Tailscale with Funnel enabled.
 | Applies to | Limit | Set in |
 |---|---|---|
 | Requests to Eventernote | 1 per second and 5,000 per day across the whole site | `eventernote.py` |
-| Cache | Shared by everyone for 3 hours. "Refresh" doesn't refetch data less than 10 minutes old | `eventernote.py` |
+| Cache | Shared by everyone for 3 hours. "Refresh" doesn't refetch data less than 10 minutes old. Favorites are cached for 1 minute and update right away when you press "Refresh" | `eventernote.py` |
 | Eventernote requests per user | 150 in a burst, then 1 every 10 seconds. Up to 4 waiting at once (30 site-wide) | `eventernote.py` |
 | Eventernote returns 403, 429 or 503, or keeps failing | Requests pause automatically, for longer after each failure (up to 1 hour). Old data is shown meanwhile | `eventernote.py` |
 | Guests and self-registered accounts combined | 300 in a burst, then 1 every 43 seconds (about 2,000 per day). Up to 20 waiting at once | `eventernote.py` |

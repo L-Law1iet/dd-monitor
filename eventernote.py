@@ -20,6 +20,8 @@ BASE = "https://www.eventernote.com"
 CACHE_DIR = Path(__file__).parent / "data" / "cache"
 CACHE_TTL = 3 * 3600      # 秒；所有使用者共用同一份快取
 FORCE_MIN_AGE = 600       # 「重新整理」也不會重抓 10 分鐘內的資料
+FAVORITES_TTL = 60
+FAVORITES_FORCE_AGE = 15
 CACHE_KEEP = 7 * 86400    # 超過就從磁碟清除
 MIN_INTERVAL = 1.0        # 兩次對外請求的最短間隔（全站合計）
 DAILY_MAX = 5000          # 全站每日對外請求上限
@@ -113,7 +115,7 @@ def _check_open():
         raise FetchError("daily_cap", 503)
 
 
-def fetch(path, who, force=False, ttl=CACHE_TTL):
+def fetch(path, who, force=False, ttl=CACHE_TTL, force_age=FORCE_MIN_AGE):
     """回傳 (html, 抓取時間, 是否為無法更新而沿用的舊資料)。who 是 Who，用來計算額度。"""
     cache = CACHE_DIR / (hashlib.sha256(path.encode()).hexdigest() + ".json")
 
@@ -125,7 +127,7 @@ def fetch(path, who, force=False, ttl=CACHE_TTL):
 
     def fresh(hit):
         # 「不存在」只記住 10 分鐘，對方新增頁面後很快就能查到
-        return hit and time.time() - hit["at"] < (FORCE_MIN_AGE if force or hit["body"] is None else ttl)
+        return hit and time.time() - hit["at"] < (force_age if force else FORCE_MIN_AGE if hit["body"] is None else ttl)
 
     def result(hit, stale=False):
         if hit["body"] is None:
@@ -272,8 +274,8 @@ def actor_events(actor_id, who, force=False):
 
 
 def user_favorites(user, who, force=False):
-    # お気に入り常被修改，快取比活動列表短；強制更新同樣受 FORCE_MIN_AGE 限制
-    page, _, _ = fetch(f"/users/{user}", who, force, ttl=FORCE_MIN_AGE)
+    # お気に入り常被修改而且只有一頁，快取 1 分鐘；按「重新整理」時只合併 15 秒內的連點
+    page, _, _ = fetch(f"/users/{user}", who, force, ttl=FAVORITES_TTL, force_age=FAVORITES_FORCE_AGE)
     section = re.search(r"お気に入り声優/アーティスト</h2>(.*?)</ul>", page, re.S)
     return parse_actors(section[1]) if section else []
 
