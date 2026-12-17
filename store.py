@@ -22,7 +22,9 @@ CREATE TABLE IF NOT EXISTS users(
   pw TEXT, admin INTEGER NOT NULL DEFAULT 0, en_user TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS follows(
   user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
-  actor_id INTEGER NOT NULL, name TEXT NOT NULL, PRIMARY KEY(user_id, actor_id));
+  actor_id INTEGER NOT NULL, name TEXT NOT NULL,
+  -- manual：在本站手動關注；en：來自 Eventernote お気に入り；hidden：お気に入り但在本站取消關注
+  state TEXT NOT NULL DEFAULT 'manual', PRIMARY KEY(user_id, actor_id));
 CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, expires REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS invites(
@@ -64,6 +66,10 @@ def _migrate(c):
         c.execute("ALTER TABLE users ADD COLUMN invited INTEGER NOT NULL DEFAULT 0")
         c.execute("ALTER TABLE users ADD COLUMN seen REAL NOT NULL DEFAULT 0")
         c.execute("UPDATE users SET invited=1")
+    # 同步功能之前的清單幾乎都是從お気に入り匯入，當成 en 才能反映之後的移除
+    if "state" not in {r["name"] for r in c.execute("PRAGMA table_info(follows)")}:
+        c.execute("ALTER TABLE follows ADD COLUMN state TEXT NOT NULL DEFAULT 'manual'")
+        c.execute("UPDATE follows SET state='en'")
 
 
 def init():
@@ -77,7 +83,8 @@ def init():
         old = DATA / "config.json"
         cfg = json.loads(old.read_text("utf-8")) if old.exists() else {"user": "", "actors": []}
         uid = c.execute("INSERT INTO users(name,admin,invited,en_user) VALUES('admin',1,1,?)", (cfg["user"],)).lastrowid
-        _add_follows(c, uid, cfg["actors"])
+        c.executemany("INSERT INTO follows(user_id,actor_id,name,state) VALUES(?,?,?,'en')",
+                      [(uid, a["id"], a["name"]) for a in cfg["actors"]])
     DB.chmod(0o600)
 
 
@@ -184,7 +191,7 @@ def find_user(name):
 def list_users():
     with db() as c:
         return [dict(r) for r in c.execute(
-            "SELECT id,name,admin,invited,(SELECT count(*) FROM follows WHERE user_id=users.id) AS follows FROM users WHERE guest=0 ORDER BY id")]
+            "SELECT id,name,admin,invited,(SELECT count(*) FROM follows WHERE user_id=users.id AND state!='hidden') AS follows FROM users WHERE guest=0 ORDER BY id")]
 
 
 def counts():
@@ -201,28 +208,47 @@ def delete_user(uid):
 
 def follows(uid):
     with db() as c:
-        return [{"id": r["actor_id"], "name": r["name"]}
-                for r in c.execute("SELECT actor_id,name FROM follows WHERE user_id=? ORDER BY rowid", (uid,))]
+        return [{"id": r["actor_id"], "name": r["name"], "source": r["state"]} for r in c.execute(
+            "SELECT actor_id,name,state FROM follows WHERE user_id=? AND state!='hidden' ORDER BY rowid", (uid,))]
 
 
-def _add_follows(c, uid, actors):
-    c.executemany("INSERT OR IGNORE INTO follows VALUES(?,?,?)", [(uid, a["id"], a["name"]) for a in actors])
-
-
-def add_follows(uid, actors, limit):
-    """加入至上限為止，回傳放不下的人數。"""
+def follow(uid, actor, limit):
+    """手動關注；之前取消過的お気に入り會恢復成 en。超過上限回傳 False。"""
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
-        have = {r[0] for r in c.execute("SELECT actor_id FROM follows WHERE user_id=?", (uid,))}
-        new = [a for a in actors if a["id"] not in have]
-        room = max(0, limit - len(have))
-        _add_follows(c, uid, new[:room])
-        return len(new[room:])
+        if c.execute("UPDATE follows SET state='en' WHERE user_id=? AND actor_id=? AND state='hidden'",
+                     (uid, actor["id"])).rowcount:
+            return True
+        n = c.execute("SELECT count(*) FROM follows WHERE user_id=? AND state!='hidden'", (uid,)).fetchone()[0]
+        if n >= limit:
+            return c.execute("SELECT 1 FROM follows WHERE user_id=? AND actor_id=?", (uid, actor["id"])).fetchone() is not None
+        c.execute("INSERT OR IGNORE INTO follows(user_id,actor_id,name) VALUES(?,?,?)", (uid, actor["id"], actor["name"]))
+        return True
 
 
 def remove_follow(uid, actor_id):
+    """お気に入り改為隱藏，下次同步才不會又加回來。"""
     with db() as c:
-        c.execute("DELETE FROM follows WHERE user_id=? AND actor_id=?", (uid, actor_id))
+        c.execute("UPDATE follows SET state='hidden' WHERE user_id=? AND actor_id=? AND state='en'", (uid, actor_id))
+        c.execute("DELETE FROM follows WHERE user_id=? AND actor_id=? AND state='manual'", (uid, actor_id))
+
+
+def sync_favorites(uid, favorites, limit):
+    """讓關注清單跟上 Eventernote お気に入り，手動關注的不動。回傳因上限而沒加入的人數。"""
+    fav = {a["id"]: a for a in favorites}
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        rows = {r["actor_id"]: r["state"] for r in c.execute("SELECT actor_id,state FROM follows WHERE user_id=?", (uid,))}
+        gone = [a for a, s in rows.items() if s != "manual" and a not in fav]
+        c.executemany("DELETE FROM follows WHERE user_id=? AND actor_id=?", [(uid, a) for a in gone])
+        # 名稱可能在 Eventernote 改過，一併更新
+        c.executemany("UPDATE follows SET name=?, state=CASE state WHEN 'hidden' THEN 'hidden' ELSE 'en' END "
+                      "WHERE user_id=? AND actor_id=?", [(fav[a]["name"], uid, a) for a in rows if a in fav])
+        new = [a for a in favorites if a["id"] not in rows]
+        room = max(0, limit - sum(1 for a, s in rows.items() if s != "hidden" and a not in gone))
+        c.executemany("INSERT INTO follows(user_id,actor_id,name,state) VALUES(?,?,?,'en')",
+                      [(uid, a["id"], a["name"]) for a in new[:room]])
+        return len(new[room:])
 
 
 def set_en_user(uid, en_user):

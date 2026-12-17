@@ -259,13 +259,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.register(user, body)
         if self.path == "/api/user":
             name = parse_en_user(body["user"])
-            favorites = en.user_favorites(name, self.who(user))  # 使用者不存在時在此回報 404
+            favorites = en.user_favorites(name, self.who(user), force=True)  # 使用者不存在時在此回報 404
             store.set_en_user(uid, name)
             user["en_user"] = name
-            return self.reply(self.config(user, skipped=store.add_follows(uid, favorites, MAX_FOLLOWS)))
+            return self.reply(self.config(user, skipped=store.sync_favorites(uid, favorites, MAX_FOLLOWS)))
+        if self.path == "/api/sync":
+            skipped = 0
+            if user["en_user"]:
+                favorites = en.user_favorites(parse_en_user(user["en_user"]), self.who(user), bool(body.get("force")))
+                skipped = store.sync_favorites(uid, favorites, MAX_FOLLOWS)
+            return self.reply(self.config(user, skipped=skipped))
         if self.path == "/api/follow":
             actor = {"id": int(body["id"]), "name": str(body["name"])[:100]}
-            if store.add_follows(uid, [actor], MAX_FOLLOWS):
+            if not store.follow(uid, actor, MAX_FOLLOWS):
                 raise en.FetchError("follow_limit", 400, n=MAX_FOLLOWS)
             return self.reply(self.config(user))
         if self.path == "/api/unfollow":
@@ -291,7 +297,7 @@ class Handler(BaseHTTPRequestHandler):
             raise en.FetchError("guests_full", 503)
         favorites = en.user_favorites(name, self.who())  # 使用者不存在時在此回報 404
         uid = store.new_guest(name)
-        store.add_follows(uid, favorites, MAX_FOLLOWS)
+        store.sync_favorites(uid, favorites, MAX_FOLLOWS)
         self.reply({"ok": True}, cookie=self.cookie(store.new_session(uid)))
 
     def register(self, user, body):

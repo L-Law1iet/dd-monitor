@@ -271,8 +271,9 @@ def actor_events(actor_id, who, force=False):
     return _upcoming(f"/actors/_/{actor_id}/events", who, force)
 
 
-def user_favorites(user, who):
-    page, _, _ = fetch(f"/users/{user}", who, force=True)
+def user_favorites(user, who, force=False):
+    # お気に入り常被修改，快取比活動列表短；強制更新同樣受 FORCE_MIN_AGE 限制
+    page, _, _ = fetch(f"/users/{user}", who, force, ttl=FORCE_MIN_AGE)
     section = re.search(r"お気に入り声優/アーティスト</h2>(.*?)</ul>", page, re.S)
     return parse_actors(section[1]) if section else []
 

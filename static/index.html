@@ -99,7 +99,7 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
     <form id="searchForm"><input id="q" required autocomplete="off" data-t-ph="searchHint"><button data-t="search"></button></form>
     <div class="list" id="results"></div>
   </section>
-  <section><div data-t="following"></div><div class="list" id="following"></div></section>
+  <section><div data-t="following"></div><div class="mute" data-t="syncNote"></div><div class="list" id="following"></div></section>
   <section id="admin" hidden>
     <div class="row" style="border:0"><span data-t="accounts"></span><button id="invite" data-t="invite"></button></div>
     <div id="linkBox" hidden><div class="mute" id="linkNote"></div><div class="bar"><input id="link" readonly data-t-aria="link"><button id="copy" data-t="copy"></button></div></div>
@@ -131,9 +131,9 @@ async function api(path, body) {
   return d;
 }
 // 伺服器要求稍候時自動重試，只用在背景載入
-async function patient(path, alive) {
+async function patient(path, alive, body) {
   for (let i = 0; ; i++) {
-    try { return await api(path); } catch (e) {
+    try { return await api(path, body); } catch (e) {
       if (!e.retryAfter || e.retryAfter > 60 || i >= 8 || !alive()) throw e;
       await new Promise(ok => setTimeout(ok, e.retryAfter * 1000 + Math.random() * 1000));
     }
@@ -218,7 +218,8 @@ function render() {
   $('status').textContent = loading ? t('loadingLeft', {n: loading}) : loaded.length
     ? t('dataTime', {time: new Date(Math.min(...loaded.map(x => x.fetchedAt)) * 1000).toLocaleString(LOCALE, {dateStyle: 'short', timeStyle: 'short'})}) + (loaded.some(x => x.stale) ? t('stale') : '') : '';
 
-  $('following').replaceChildren(...cfg.actors.map(a => el('div', {className: 'row'}, el('span', {textContent: a.name}),
+  $('following').replaceChildren(...cfg.actors.map(a => el('div', {className: 'row'},
+    el('span', {}, a.name + ' ', a.source === 'en' && el('span', {className: 'mute', textContent: '★', title: t('fromEventernote')})),
     el('button', {textContent: t('unfollow'), onclick: () => act(async () => { await setCfg(await api('unfollow', {id: a.id})); if (only === a.id) only = null; })}))));
 }
 function renderHistory() {
@@ -236,11 +237,15 @@ function renderHistory() {
     el('span', {className: 'mute', textContent: `${t('historyTimes', {n: c.count})}・${t('historyLast', {date: fmt(c.last, {year: 'numeric', month: 'numeric', day: 'numeric'})})}`}))));
 }
 async function setCfg(c) { cfg = {...cfg, ...c}; }
-async function load(force = false) {
+async function load(force = false, sync = true) {
   const me = ++run, f = force ? 'force=1' : '';
   if (force) { feeds = {}; mine = null; }
   errors = {}; mineErr = '';
   render();
+  // 先跟上 Eventernote お気に入り的變動；失敗就沿用目前的清單
+  if (sync && cfg.user) {
+    try { const c = await patient('sync', () => me === run, {force}); if (me !== run) return; await setCfg(c); render(); } catch {}
+  }
   const jobs = [];
   if (cfg.user && !mine) jobs.push(async () => {
     try { const d = await patient('mine?' + f, () => me === run); if (me === run) mine = d; } catch (e) { if (me === run) mineErr = e.message; }
@@ -258,7 +263,7 @@ async function load(force = false) {
 }
 async function act(fn) {
   $('dlgErr').textContent = '';
-  try { await fn(); load(); } catch (e) { $('dlgErr').textContent = e.message; }
+  try { await fn(); load(false, false); } catch (e) { $('dlgErr').textContent = e.message; }
 }
 async function busy(form, fn) {
   const b = form.querySelector('button'); b.disabled = true;
