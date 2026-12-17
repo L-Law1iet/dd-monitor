@@ -14,7 +14,8 @@ Eventernote 的簡潔檢視介面：我的活動＋關注的聲優／歌手近�
 需要 Docker（含 Compose）和已啟用 Funnel 的 Tailscale。
     cp .env.example .env   # 把 DD_PUBLIC_URL 改成你自己的網址
 
-    docker compose up -d --build
+    mkdir -p data && sudo chown 1000:1000 data   # 容器以 UID 1000 寫入資料
+    docker compose up -d
     sudo tailscale funnel --bg --https=8443 8070
     docker compose exec dd-monitor python server.py link admin   # 取得管理員設定密碼的連結
 
@@ -22,6 +23,8 @@ Eventernote 的簡潔檢視介面：我的活動＋關注的聲優／歌手近�
 - 受邀帳號（選用）：查詢額度與陌生人分開。以 admin 登入 →「設定與關注」→「產生邀請連結」
 - 朋友忘記密碼：同一處按「重設密碼」，把連結傳給對方
 - 管理員忘記密碼：重新執行上面的 `link admin`
+- 更新版本：`git pull && docker compose pull && docker compose up -d`
+- 使用自己修改的程式：`docker compose up -d --build`
 - 看紀錄：`docker compose logs -f`
 - 停止對外：`sudo tailscale funnel --https=8443 off`（不要用 `reset`，會連其他服務一起關掉）
 - 備份：`data/dd.sqlite3`（`data/config.json` 是單人版舊資料，只在第一次啟動時匯入）
@@ -48,7 +51,7 @@ Eventernote 的簡潔檢視介面：我的活動＋關注的聲優／歌手近�
 
 ## 開發與發版
 
-Commit message 須符合 [Conventional Commits](https://www.conventionalcommits.org/)。先執行一次 `npm install`（需要 Node.js 26.13 以上），之後每次 commit 都會自動檢查格式。推送到 `main` 後，GitHub Actions 會用 semantic-release 決定版本號，並建立 tag 和 GitHub Release。
+Commit message 須符合 [Conventional Commits](https://www.conventionalcommits.org/)。先執行一次 `npm install`（需要 Node.js 26.13 以上），之後每次 commit 都會自動檢查格式。推送到 `main` 後，GitHub Actions 會用 semantic-release 決定版本號，並建立 tag 和 GitHub Release。有新版本時，也會自動建置 Docker image（amd64、arm64）並推送到 `ghcr.io/l-law1iet/dd-monitor`，標籤為 `latest`、`1`、`1.1`、`1.1.0` 這類格式。
 
 | Commit | 發版 |
 |---|---|
@@ -56,3 +59,7 @@ Commit message 須符合 [Conventional Commits](https://www.conventionalcommits.
 | `feat: ...` | 次版本 (1.0.0 → 1.1.0) |
 | `feat!: ...` / `BREAKING CHANGE:` | 主版本 (1.0.0 → 2.0.0) |
 | `docs:` `chore:` `ci:` `refactor:` `test:` … | 不發版 |
+
+## 授權
+
+[MIT](LICENSE)

@@ -14,7 +14,8 @@ Eventernote をすっきり見るための Web アプリです。参加予定の
 Docker（Compose を含む）と、Funnel を有効にした Tailscale が必要です。
     cp .env.example .env   # DD_PUBLIC_URL を自分の URL に変更
 
-    docker compose up -d --build
+    mkdir -p data && sudo chown 1000:1000 data   # コンテナは UID 1000 でデータを書き込みます
+    docker compose up -d
     sudo tailscale funnel --bg --https=8443 8070
     docker compose exec dd-monitor python server.py link admin   # 管理者のパスワードを設定するリンクを発行
 
@@ -22,6 +23,8 @@ Docker（Compose を含む）と、Funnel を有効にした Tailscale が必要
 - 招待アカウント（任意）：取得枠が一般の利用者とは別になります。admin でログインし、「設定・フォロー」→「招待リンクを作成」から発行します
 - 利用者がパスワードを忘れた場合：同じ画面の「パスワード再設定」でリンクを発行し、本人に送ります
 - 管理者がパスワードを忘れた場合：上記の `link admin` をもう一度実行します
+- バージョンの更新：`git pull && docker compose pull && docker compose up -d`
+- 自分で変更したコードを使う場合：`docker compose up -d --build`
 - ログの確認：`docker compose logs -f`
 - 外部公開の停止：`sudo tailscale funnel --https=8443 off`（`reset` はほかのサービスの公開も止めてしまうため、使わないでください）
 - バックアップ：`data/dd.sqlite3`（`data/config.json` は旧シングルユーザー版のデータで、初回起動時にのみ取り込まれます）
@@ -48,7 +51,7 @@ Docker（Compose を含む）と、Funnel を有効にした Tailscale が必要
 
 ## 開発とリリース
 
-コミットメッセージは [Conventional Commits](https://www.conventionalcommits.org/ja/) に従ってください。最初に `npm install` を実行すると（Node.js 26.13 以上が必要）、以降はコミットのたびに形式が自動でチェックされます。`main` に push すると、GitHub Actions 上の semantic-release がバージョンを決定し、タグと GitHub Release を作成します。
+コミットメッセージは [Conventional Commits](https://www.conventionalcommits.org/ja/) に従ってください。最初に `npm install` を実行すると（Node.js 26.13 以上が必要）、以降はコミットのたびに形式が自動でチェックされます。`main` に push すると、GitHub Actions 上の semantic-release がバージョンを決定し、タグと GitHub Release を作成します。新しいバージョンが出ると、Docker イメージ（amd64、arm64）も自動でビルドされ、`latest`、`1`、`1.1`、`1.1.0` のようなタグで `ghcr.io/l-law1iet/dd-monitor` に公開されます。
 
 | コミット | リリース |
 |---|---|
@@ -56,3 +59,7 @@ Docker（Compose を含む）と、Funnel を有効にした Tailscale が必要
 | `feat: ...` | マイナー (1.0.0 → 1.1.0) |
 | `feat!: ...` / `BREAKING CHANGE:` | メジャー (1.0.0 → 2.0.0) |
 | `docs:` `chore:` `ci:` `refactor:` `test:` … | なし |
+
+## ライセンス
+
+[MIT](LICENSE)
