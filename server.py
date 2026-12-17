@@ -216,6 +216,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(self.config(user))
         if url.path == "/api/mine":
             return self.reply(en.user_events(parse_en_user(user["en_user"]), who, force))
+        if url.path == "/api/history":
+            ids = [a["id"] for a in store.follows(uid)]
+            return self.reply(en.user_history(parse_en_user(user["en_user"]), who, ids))
         if url.path == "/api/actor":
             actor_id = int(q["id"])
             if all(a["id"] != actor_id for a in store.follows(uid)):

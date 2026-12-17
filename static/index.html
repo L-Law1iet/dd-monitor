@@ -32,6 +32,11 @@ h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}
 .ev>div{min-width:0;overflow-wrap:anywhere}.ev .t{font-weight:600}
 .tag{display:inline-block;background:var(--soft);color:var(--acc);border-radius:5px;padding:0 7px;font-size:12.5px;margin:4px 5px 0 0}
 .tag.warn{background:none;color:var(--warn);border:1px solid}
+.langbox{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}.langbox select{color:var(--ink)}
+#history{margin-top:40px;border-top:1px solid var(--line);padding-top:18px}
+.hrow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0}
+.hrow span{overflow-wrap:anywhere}.hbar{height:8px;border-radius:4px;background:var(--acc);min-width:2px}
+.hrow .mute{white-space:nowrap;text-align:right}
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -48,7 +53,7 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
   <header>
     <h1>DD Monitor</h1>
     <span class="mute" id="status" role="status"></span>
-    <select id="lang" data-t-aria="language"></select>
+    <label class="langbox"><select id="lang" data-t-aria="language"></select></label>
     <button id="refresh" data-t="refresh"></button>
     <button id="open" data-t="settings"></button>
   </header>
@@ -68,6 +73,11 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
       <div id="feed"></div>
     </section>
   </div>
+  <section id="history" hidden>
+    <div class="head"><h2 data-t="history"></h2><span class="mute" id="historyInfo"></span></div>
+    <div id="historyList"></div>
+    <p class="mute" data-t="historyNote"></p>
+  </section>
 </div>
 <dialog id="dlg" aria-labelledby="dlgT">
   <div class="row" style="border:0"><h2 id="dlgT" style="flex:1" data-t="settings"></h2><button id="close" data-t="close"></button></div>
@@ -103,7 +113,7 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
 const $ = id => document.getElementById(id);
 applyI18n();
 const SITE = 'https://www.eventernote.com';
-let cfg = {user: '', actors: [], today: ''}, mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
+let cfg = {user: '', actors: [], today: ''}, history = null, historyErr = '', mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
 
 // 一律用 textContent 建立節點，外部文字不會被當成 HTML
 function el(tag, props = {}, ...kids) {
@@ -211,6 +221,20 @@ function render() {
   $('following').replaceChildren(...cfg.actors.map(a => el('div', {className: 'row'}, el('span', {textContent: a.name}),
     el('button', {textContent: t('unfollow'), onclick: () => act(async () => { await setCfg(await api('unfollow', {id: a.id})); if (only === a.id) only = null; })}))));
 }
+function renderHistory() {
+  $('history').hidden = !cfg.user || !cfg.actors.length;
+  if (historyErr) return note($('historyList'), historyErr, 'err');
+  if (!history) return note($('historyList'), t('loading'));
+  $('historyInfo').textContent = t('historyTotal', {n: history.total}) + (history.truncated ? t('historyTruncated', {n: history.total}) : '');
+  const names = new Map(cfg.actors.map(a => [a.id, a.name]));
+  const rows = history.counts.filter(c => c.count && names.has(c.id)).sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
+  if (!rows.length) return note($('historyList'), t('historyNone'));
+  const top = rows[0].count;
+  $('historyList').replaceChildren(...rows.map(c => el('div', {className: 'hrow'},
+    el('span', {textContent: names.get(c.id)}),
+    el('div', {className: 'hbar', style: `width:${c.count / top * 100}%`}),
+    el('span', {className: 'mute', textContent: `${t('historyTimes', {n: c.count})}・${t('historyLast', {date: fmt(c.last, {year: 'numeric', month: 'numeric', day: 'numeric'})})}`}))));
+}
 async function setCfg(c) { cfg = {...cfg, ...c}; }
 async function load(force = false) {
   const me = ++run, f = force ? 'force=1' : '';
@@ -226,6 +250,11 @@ async function load(force = false) {
   });
   const worker = async () => { while (jobs.length && me === run) { await jobs.shift()(); if (me === run) render(); } };
   await Promise.all([worker(), worker(), worker()]);
+  // 統計放在最後載入，不拖慢上方的活動列表
+  history = null; historyErr = ''; renderHistory();
+  if (!cfg.user || !cfg.actors.length || me !== run) return;
+  try { const d = await patient('history', () => me === run); if (me === run) history = d; } catch (e) { if (me === run) historyErr = e.message; }
+  if (me === run) renderHistory();
 }
 async function act(fn) {
   $('dlgErr').textContent = '';

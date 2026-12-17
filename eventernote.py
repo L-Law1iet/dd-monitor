@@ -27,6 +27,8 @@ MAX_WAITING = 30          # 全站同時排隊上限
 MAX_WAITING_USER = 4      # 每人同時排隊上限
 MAX_WAITING_PUBLIC = 20   # 訪客與自行註冊者合計的排隊上限，其餘保留給受邀者
 MAX_PAGES = 10
+HISTORY_PAGES = 30       # 參加紀錄最多讀 3000 場
+HISTORY_TTL = 86400      # 舊的參加紀錄很少變動，第 2 頁以後快取 1 天
 MAX_BYTES = 5 * 1024 * 1024
 
 _user_budget = Limiter(burst=150, every=10)  # 每人對外請求額度
@@ -111,7 +113,7 @@ def _check_open():
         raise FetchError("daily_cap", 503)
 
 
-def fetch(path, who, force=False):
+def fetch(path, who, force=False, ttl=CACHE_TTL):
     """回傳 (html, 抓取時間, 是否為無法更新而沿用的舊資料)。who 是 Who，用來計算額度。"""
     cache = CACHE_DIR / (hashlib.sha256(path.encode()).hexdigest() + ".json")
 
@@ -123,7 +125,7 @@ def fetch(path, who, force=False):
 
     def fresh(hit):
         # 「不存在」只記住 10 分鐘，對方新增頁面後很快就能查到
-        return hit and time.time() - hit["at"] < (FORCE_MIN_AGE if force or hit["body"] is None else CACHE_TTL)
+        return hit and time.time() - hit["at"] < (FORCE_MIN_AGE if force or hit["body"] is None else ttl)
 
     def result(hit, stale=False):
         if hit["body"] is None:
@@ -231,6 +233,33 @@ def _upcoming(path, who, force):
             break
     ordered = sorted(found.values(), key=lambda e: (e["date"], e["start"] or e["open"] or "99:99"))
     return {"events": ordered, "fetchedAt": oldest, "stale": stale}
+
+
+def user_history(user, who, actor_ids):
+    """統計已參加（今天以前）的活動中，每位指定藝人出現的場數。"""
+    today, seen, oldest, stale, truncated = today_jst(), {}, time.time(), False, False
+    for page_no in range(1, HISTORY_PAGES + 1):
+        # 第 1 頁與「我的活動」共用快取
+        page, at, is_stale = fetch(f"/users/{user}/events?limit=100&page={page_no}", who,
+                                   ttl=CACHE_TTL if page_no == 1 else HISTORY_TTL)
+        oldest, stale = min(oldest, at), stale or is_stale
+        events = parse_events(page)
+        if page_no == 1 and not events and "gb_subtitle" not in page:
+            raise FetchError("page_format")
+        for e in events:
+            if e["date"] < today:
+                seen[e["id"]] = e  # 快取時間不同的分頁可能重複，以 id 去重
+        if not events or "<li class=next>" not in page:
+            break
+    else:
+        truncated = True
+    counts = {a: {"id": a, "count": 0, "last": ""} for a in actor_ids}
+    for e in seen.values():
+        for a in {x["id"] for x in e["actors"]} & counts.keys():
+            counts[a]["count"] += 1
+            counts[a]["last"] = max(counts[a]["last"], e["date"])
+    return {"total": len(seen), "counts": list(counts.values()), "truncated": truncated,
+            "fetchedAt": oldest, "stale": stale}
 
 
 def user_events(user, who, force=False):

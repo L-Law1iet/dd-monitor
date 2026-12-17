@@ -54,6 +54,14 @@ const TEXT = {
   joined: ['✓ 已登記參加', '✓ 参加登録済み', '✓ Attending'],
   conflict: ['當天已有其他活動', '同じ日に別の予定あり', 'You have another event that day'],
 
+  history: ['參加過的關注藝人活動', 'フォロー中の出演者の参加実績', 'Events you’ve attended, by artist'],
+  historyTotal: ['共參加 {n} 場活動', '参加したイベントは全部で{n}件', 'You’ve attended {n|event|events} in total'],
+  historyTruncated: ['（只統計最近 {n} 場）', '（直近{n}件のみ集計）', ' (only the latest {n} counted)'],
+  historyTimes: ['{n} 次', '{n}回', '{n|time|times}'],
+  historyLast: ['最近 {date}', '最終 {date}', 'last {date}'],
+  historyNone: ['還沒有參加過關注藝人的活動。', 'フォロー中の出演者のイベントにはまだ参加していません。', 'You haven’t attended any events by artists you follow yet.'],
+  historyNote: ['依 Eventernote 已登記參加且日期已過的活動統計，最多延遲一天更新。', 'Eventernote で参加登録した過去のイベントから集計しています。反映は最大1日遅れます。', 'Based on past events you registered for on Eventernote. Updates may take up to a day.'],
+
   // 設定視窗
   close: ['關閉', '閉じる', 'Close'],
   registerIntro: ['建立帳號，保留目前的清單並與其他裝置同步', 'アカウントを作成すると、今のリストを残したままほかの端末と同期できます', 'Create an account to keep this list and sync it with other devices'],
@@ -151,6 +159,8 @@ function applyI18n() {
   for (const n of document.querySelectorAll('[data-t-ph]')) n.placeholder = t(n.dataset.tPh);
   for (const n of document.querySelectorAll('[data-t-aria]')) n.setAttribute('aria-label', t(n.dataset.tAria));
   const s = document.getElementById('lang');
+  // 地球圖示讓看不懂目前語言的人也找得到切換處
+  s.insertAdjacentHTML('beforebegin', '<svg class="globe" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>');
   s.append(...['繁體中文', '日本語', 'English'].map((name, i) => new Option(name, LANGS[i], false, i === LANG)));
   s.onchange = () => { try { localStorage.setItem('lang', s.value); } catch {} location.reload(); };
 }

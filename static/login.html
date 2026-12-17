@@ -12,7 +12,8 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans TC",sans-serif}
 :lang(ja) body{font-family:system-ui,"Noto Sans JP",sans-serif}
-#lang{position:absolute;top:14px;right:14px}
+.langbox{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:6px;opacity:.85}
+#lang{padding:6px 8px}
 form{width:min(340px,90vw);margin:18vh auto 0;display:grid;gap:12px}
 h1{font-size:22px;margin:0 0 6px}
 form,form div{grid-template-columns:minmax(0,1fr)}
@@ -24,7 +25,7 @@ p{margin:0;color:var(--warn);min-height:1.5em}
 </style>
 </head>
 <body>
-<select id="lang" data-t-aria="language"></select>
+<label class="langbox"><select id="lang" data-t-aria="language"></select></label>
 <form id="g">
   <h1>DD Monitor</h1>
   <div><label for="en" data-t="enLabel"></label><input id="en" autocapitalize="none" autocomplete="off" spellcheck="false" required></div>
