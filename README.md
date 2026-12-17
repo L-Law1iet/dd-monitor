@@ -2,63 +2,112 @@
 
 **繁體中文** | [日本語](README.ja.md) | [English](README.en.md)
 
-Eventernote 的簡潔檢視介面：我的活動＋關注的聲優／歌手近期活動。輸入 Eventernote ID 即可使用，也可以建立帳號跨裝置同步。
+[Eventernote](https://www.eventernote.com/) 的簡潔檢視介面，在一個畫面看完自己要參加的活動，以及關注的聲優、歌手的近期活動。可以自架給朋友一起用。
 
-    手機 ─HTTPS:8443→ Tailscale Funnel → 127.0.0.1:8070 → 容器 ─共用快取／排隊→ Eventernote
-                                                            └ ./data（帳號、清單、快取）
+## 功能
 
-介面支援繁體中文、日文和英文，依瀏覽器語言自動選擇，也可以在右上角切換。
+- **我的活動**：在 Eventernote 登記參加的未來活動，顯示倒數天數、開場／開演時間和會場。
+- **關注藝人的活動**：所有關注對象的活動合併成一條時間軸，可以依藝人、期間或關鍵字篩選，並標出已登記參加和撞期的活動。
+- **同步お気に入り**：Eventernote 上新增或移除お気に入り會自動反映，也可以在本站搜尋其他藝人來關注。
+- **參加統計**：頁面最下方列出你參加過每位關注藝人的活動幾場。
+- **免註冊**：輸入 Eventernote ID 就能用。想在其他裝置使用時，再建立帳號。
+- **三種語言**：繁體中文、日文、英文，依瀏覽器自動選擇，也可以手動切換。
 
-## 部署
+資料來自 Eventernote 的公開頁面，不需要 Eventernote 的密碼。本站只能檢視，登記參加仍需到 Eventernote 操作。
 
-需要 Docker（含 Compose）和已啟用 Funnel 的 Tailscale。
-    cp .env.example .env   # 把 DD_PUBLIC_URL 改成你自己的網址
+## 架構
 
-    mkdir -p data && sudo chown 1000:1000 data   # 容器以 UID 1000 寫入資料
-    docker compose up -d
-    sudo tailscale funnel --bg --https=8443 8070
-    docker compose exec dd-monitor python server.py link admin   # 取得管理員設定密碼的連結
+    瀏覽器 ─HTTPS→ 反向代理（例：Tailscale Funnel）→ 127.0.0.1:8070 → 容器 ─共用快取／排隊→ Eventernote
+                                                                          └ ./data（帳號、清單、快取、設定）
 
-- 一般使用者：開網頁輸入 Eventernote ID 即成為訪客，之後可自行建立帳號並保留清單
-- 受邀帳號（選用）：查詢額度與陌生人分開。以 admin 登入 →「設定與關注」→「產生邀請連結」
-- 朋友忘記密碼：同一處按「重設密碼」，把連結傳給對方
-- 管理員忘記密碼：重新執行上面的 `link admin`
-- 更新版本：`git pull && docker compose pull && docker compose up -d`
-- 使用自己修改的程式：`docker compose up -d --build`
-- 看紀錄：`docker compose logs -f`
-- 停止對外：`sudo tailscale funnel --https=8443 off`（不要用 `reset`，會連其他服務一起關掉）
-- 備份：`data/dd.sqlite3`（`data/config.json` 是單人版舊資料，只在第一次啟動時匯入）
+程式只用 Python 標準函式庫，資料存在 SQLite。
 
-## 流量控管
+## 安裝
 
-| 位置 | 限制 | 設定處 |
+需要 Docker（含 Compose），以及一個能提供 HTTPS 的反向代理。以下用 [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) 為例。
+
+```sh
+git clone https://github.com/L-Law1iet/dd-monitor.git
+cd dd-monitor
+cp .env.example .env                          # 把 DD_PUBLIC_URL 改成你的對外網址
+mkdir -p data && sudo chown 1000:1000 data    # 容器以 UID 1000 寫入資料
+docker compose up -d
+sudo tailscale funnel --bg --https=8443 8070
+docker compose exec dd-monitor python server.py link admin   # 取得管理員設定密碼的連結
+```
+
+開啟連結設定密碼後，就能以 `admin` 登入。
+
+## 日常維護
+
+| 要做的事 | 指令或操作 |
+|---|---|
+| 更新到最新版 | `git pull && docker compose pull && docker compose up -d` |
+| 用自己修改的程式 | `docker compose up -d --build` |
+| 看紀錄 | `docker compose logs -f` |
+| 邀請朋友 | 以 admin 登入 →「設定與關注」→「產生邀請連結」 |
+| 朋友忘記密碼 | 同一處按「重設密碼」，把連結傳給對方 |
+| 管理員忘記密碼 | `docker compose exec dd-monitor python server.py link admin` |
+| 備份 | 複製 `data/dd.sqlite3`；`data/cache/` 可以不備份 |
+| 停止對外 | `sudo tailscale funnel --https=8443 off`（不要用 `reset`，會連其他服務一起關掉） |
+
+## 帳號
+
+| 類型 | 怎麼產生 | 說明 |
 |---|---|---|
-| 對 Eventernote | 全站每秒 1 次、每日 5000 次 | `eventernote.py` |
-| 快取 | 全站共用 3 小時；「重新整理」最快 10 分鐘更新一次；お気に入り快取 1 分鐘，按「重新整理」時立即更新 | `eventernote.py` |
-| 每人對外額度 | 連續 150 次，之後每 10 秒 1 次；最多同時排隊 4 個（全站 30） | `eventernote.py` |
-| Eventernote 回 403／429／503 或連續失敗 | 自動暫停，失敗越多停越久（最長 1 小時），期間顯示舊資料 | `eventernote.py` |
-| 訪客＋自行註冊者合計 | 連續 300 次，之後每 43 秒 1 次（約每日 2000 次）；最多同時排隊 20 個 | `eventernote.py` |
-| 訪客 | 對外額度按 IP 計算；每個 IP 可建立 10 個，之後每 10 分鐘 1 個；90 天未使用即刪除 | `server.py`、`store.py` |
-| 每個 IP | 連續 300 次，之後每秒 4 次；登入 10 次後每分鐘 1 次 | `server.py` |
-| 每個帳號 | 連續 200 次，之後每秒 2 次；最多關注 100 位 | `server.py` |
-| 全站 | 64 條連線；受邀 30、自行註冊 200、訪客 2000 個；容器 1 CPU、256 MB | `server.py`、`compose.yaml` |
+| 訪客 | 輸入 Eventernote ID | 只能在那台裝置使用，長期未使用會刪除 |
+| 自行註冊 | 訪客按「建立帳號」 | 保留原本的清單，可在多台裝置登入 |
+| 受邀 | 管理員的邀請連結 | 查詢額度與訪客、自行註冊者分開，陌生人用完也不受影響 |
+| 管理員 | 第一次啟動時建立 | 可以邀請、重設密碼、刪除帳號，並查看查詢量 |
 
-計數存在記憶體，重啟後歸零。若 Eventernote 改版導致讀不到資料，需修改 `eventernote.py` 的解析規則。
+## 流量控管設定
+
+所有流量控管數值都在 [`config.default.toml`](config.default.toml)，每項都有說明。不要直接修改這個檔案，在 `data/config.toml` 只寫要改的項目即可，例如：
+
+```toml
+[eventernote]
+daily_max = 2000                            # 每天最多向 Eventernote 查詢 2000 次
+
+[requests]
+per_ip = { burst = 100, every = 0.5 }       # 每個 IP 連續 100 次，之後每 0.5 秒 1 次
+```
+
+改完執行 `docker compose restart`。名稱打錯或數值不正確時，伺服器會拒絕啟動並在紀錄中說明原因，請用 `docker compose logs` 查看。
+
+| 區段 | 控制的內容 |
+|---|---|
+| `[eventernote]` | 對 Eventernote 的請求：間隔、每日上限、排隊上限，以及每人和訪客的額度 |
+| `[cache]` | 所有人共用的快取多久過期，按「重新整理」時多新的資料不重抓 |
+| `[requests]` | 對本站的請求：連線數、每個 IP 和帳號的頻率、登入與建立訪客的次數 |
+| `[accounts]` | 各類帳號的數量上限、關注上限、訪客保留天數 |
+
+以下保護是固定的，不在設定檔中：
+
+- Eventernote 回應 403、429、503 或連續失敗時，會自動暫停查詢，失敗越多停越久（最長 1 小時），期間顯示舊資料。
+- 計數存在記憶體，重啟後歸零。
+- 容器的 CPU 和記憶體上限在 `compose.yaml`。
+
+## 疑難排解
+
+- **讀不到 Eventernote 的資料**：Eventernote 可能改版了，需要修改 `eventernote.py` 的解析規則。
+- **在 Eventernote 改了お気に入り沒反映**：按「重新整理」。一般開網頁時最多會晚 1 分鐘。
 
 ## 翻譯
 
-所有介面文字和錯誤訊息都在 `static/i18n.js`，每項依序為繁中、日文、英文。伺服器只回傳錯誤代碼，對應其中的 `e_<代碼>`。
+所有介面文字和錯誤訊息都在 [`static/i18n.js`](static/i18n.js)，每項依序為繁中、日文、英文。伺服器只回傳錯誤代碼，對應其中的 `e_<代碼>`。
 
 ## 開發與發版
 
-Commit message 須符合 [Conventional Commits](https://www.conventionalcommits.org/)。先執行一次 `npm install`（需要 Node.js 26.13 以上），之後每次 commit 都會自動檢查格式。推送到 `main` 後，GitHub Actions 會用 semantic-release 決定版本號，並建立 tag 和 GitHub Release。有新版本時，也會自動建置 Docker image（amd64、arm64）並推送到 `ghcr.io/l-law1iet/dd-monitor`，標籤為 `latest`、`1`、`1.1`、`1.1.0` 這類格式。
+Commit message 須符合 [Conventional Commits](https://www.conventionalcommits.org/)。先執行一次 `npm install`（需要 Node.js 26.13 以上），之後每次 commit 都會自動檢查格式。
 
-| Commit | 發版 |
+推送到 `main` 後，GitHub Actions 會檢查 commit 格式和語法，再由 semantic-release 決定版本號、建立 tag 和 GitHub Release。有新版本時，也會建置 Docker image（amd64、arm64）並推送到 `ghcr.io/l-law1iet/dd-monitor`，標籤有 `latest`、`1`、`1.3`、`1.3.0` 這類格式。
+
+| Commit | 版本變化 |
 |---|---|
-| `fix: ...` | 修訂版 (1.0.0 → 1.0.1) |
-| `feat: ...` | 次版本 (1.0.0 → 1.1.0) |
-| `feat!: ...` / `BREAKING CHANGE:` | 主版本 (1.0.0 → 2.0.0) |
-| `docs:` `chore:` `ci:` `refactor:` `test:` … | 不發版 |
+| `fix: ...` | 1.0.0 → 1.0.1 |
+| `feat: ...` | 1.0.0 → 1.1.0 |
+| `feat!: ...` 或內文有 `BREAKING CHANGE:` | 1.0.0 → 2.0.0 |
+| `docs:`、`chore:`、`ci:`、`refactor:`、`test:` 等 | 不發版 |
 
 ## 授權
 

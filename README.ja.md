@@ -2,63 +2,112 @@
 
 [繁體中文](README.md) | **日本語** | [English](README.en.md)
 
-Eventernote をすっきり見るための Web アプリです。参加予定のイベントと、フォロー中の声優・アーティストの今後のイベントを一画面で確認できます。Eventernote の ID を入力するだけで使え、アカウントを作成すると複数の端末で同期できます。
+[Eventernote](https://www.eventernote.com/) をすっきり見るための Web アプリです。参加予定のイベントと、フォロー中の声優・アーティストの今後のイベントを一画面で確認できます。自分でホストして、友だちと一緒に使えます。
 
-    スマホ ─HTTPS:8443→ Tailscale Funnel → 127.0.0.1:8070 → コンテナ ─共有キャッシュ／順番待ち→ Eventernote
-                                                              └ ./data（アカウント、リスト、キャッシュ）
+## 機能
 
-画面は繁体字中国語・日本語・英語に対応しています。ブラウザの言語に合わせて自動で選ばれ、右上から切り替えることもできます。
+- **参加予定のイベント**：Eventernote で参加登録した今後のイベントを、残り日数、開場・開演時間、会場とあわせて表示します。
+- **フォロー中の出演イベント**：フォロー中の出演者のイベントを一本のタイムラインにまとめます。出演者・期間・キーワードで絞り込めるほか、参加登録済みのイベントや同じ日の予定も表示します。
+- **お気に入りの同期**：Eventernote のお気に入りの追加・削除は自動で反映されます。このサイトで検索して、ほかの出演者をフォローすることもできます。
+- **参加実績**：ページの一番下に、フォロー中の出演者ごとの参加回数を表示します。
+- **登録不要**：Eventernote の ID を入力するだけで使えます。ほかの端末でも使いたくなったら、アカウントを作成できます。
+- **3言語対応**：繁体字中国語・日本語・英語。ブラウザの言語に合わせて自動で選ばれ、手動でも切り替えられます。
 
-## デプロイ
+データは Eventernote の公開ページから取得するため、Eventernote のパスワードは不要です。このサイトは閲覧専用で、参加登録は Eventernote で行ってください。
 
-Docker（Compose を含む）と、Funnel を有効にした Tailscale が必要です。
-    cp .env.example .env   # DD_PUBLIC_URL を自分の URL に変更
+## 構成
 
-    mkdir -p data && sudo chown 1000:1000 data   # コンテナは UID 1000 でデータを書き込みます
-    docker compose up -d
-    sudo tailscale funnel --bg --https=8443 8070
-    docker compose exec dd-monitor python server.py link admin   # 管理者のパスワードを設定するリンクを発行
+    ブラウザ ─HTTPS→ リバースプロキシ（例：Tailscale Funnel）→ 127.0.0.1:8070 → コンテナ ─共有キャッシュ／順番待ち→ Eventernote
+                                                                             └ ./data（アカウント、リスト、キャッシュ、設定）
 
-- 一般の利用者：ページを開いて Eventernote の ID を入力すると、ゲストとして使えます。あとからリストを残したままアカウントを作成できます
-- 招待アカウント（任意）：取得枠が一般の利用者とは別になります。admin でログインし、「設定・フォロー」→「招待リンクを作成」から発行します
-- 利用者がパスワードを忘れた場合：同じ画面の「パスワード再設定」でリンクを発行し、本人に送ります
-- 管理者がパスワードを忘れた場合：上記の `link admin` をもう一度実行します
-- バージョンの更新：`git pull && docker compose pull && docker compose up -d`
-- 自分で変更したコードを使う場合：`docker compose up -d --build`
-- ログの確認：`docker compose logs -f`
-- 外部公開の停止：`sudo tailscale funnel --https=8443 off`（`reset` はほかのサービスの公開も止めてしまうため、使わないでください）
-- バックアップ：`data/dd.sqlite3`（`data/config.json` は旧シングルユーザー版のデータで、初回起動時にのみ取り込まれます）
+Python の標準ライブラリだけで動き、データは SQLite に保存します。
 
-## アクセス制限
+## インストール
 
-| 対象 | 制限 | 設定場所 |
+Docker（Compose を含む）と、HTTPS を提供するリバースプロキシが必要です。以下は [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) を使う例です。
+
+```sh
+git clone https://github.com/L-Law1iet/dd-monitor.git
+cd dd-monitor
+cp .env.example .env                          # DD_PUBLIC_URL を公開 URL に変更
+mkdir -p data && sudo chown 1000:1000 data    # コンテナは UID 1000 でデータを書き込みます
+docker compose up -d
+sudo tailscale funnel --bg --https=8443 8070
+docker compose exec dd-monitor python server.py link admin   # 管理者のパスワードを設定するリンクを発行
+```
+
+リンクを開いてパスワードを設定すると、`admin` でログインできます。
+
+## 日常の運用
+
+| 作業 | コマンド・操作 |
+|---|---|
+| 最新版に更新 | `git pull && docker compose pull && docker compose up -d` |
+| 自分で変更したコードを使う | `docker compose up -d --build` |
+| ログの確認 | `docker compose logs -f` |
+| 友だちを招待 | admin でログイン →「設定・フォロー」→「招待リンクを作成」 |
+| 利用者がパスワードを忘れた | 同じ画面の「パスワード再設定」でリンクを発行し、本人に送る |
+| 管理者がパスワードを忘れた | `docker compose exec dd-monitor python server.py link admin` |
+| バックアップ | `data/dd.sqlite3` をコピー（`data/cache/` は不要） |
+| 外部公開の停止 | `sudo tailscale funnel --https=8443 off`（`reset` はほかのサービスの公開も止めるため使わない） |
+
+## アカウント
+
+| 種類 | 作り方 | 説明 |
 |---|---|---|
-| Eventernote へのアクセス | 全体で毎秒1回、1日5000回まで | `eventernote.py` |
-| キャッシュ | 全利用者で共有し、3時間有効。「更新」を押しても、取得から10分以内のデータは再取得しません。お気に入りは1分間で、「更新」を押すとすぐに反映されます | `eventernote.py` |
-| 利用者ごとの取得枠 | 連続150回、以降は10秒に1回。同時待機は4件まで（全体で30件） | `eventernote.py` |
-| Eventernote が 403／429／503 を返したとき、または失敗が続いたとき | 取得を自動で一時停止。失敗が続くほど長くなり（最長1時間）、その間は以前のデータを表示 | `eventernote.py` |
-| ゲストと自己登録アカウントの合計 | 連続300回、以降は43秒に1回（1日約2000回）。同時待機は20件まで | `eventernote.py` |
-| ゲスト | 取得枠は IP 単位。作成は IP ごとに10件まで、以降は10分に1件。90日間アクセスがなければ削除 | `server.py`、`store.py` |
-| IP ごと | 連続300回、以降は毎秒4回。ログインは10回、以降は1分に1回 | `server.py` |
-| アカウントごと | 連続200回、以降は毎秒2回。フォローは100組まで | `server.py` |
-| 全体 | 同時接続64件。招待30件、自己登録200件、ゲスト2000件まで。コンテナは 1 CPU、256 MB | `server.py`、`compose.yaml` |
+| ゲスト | Eventernote の ID を入力 | その端末でのみ使えます。長期間使わないと削除されます |
+| 自己登録 | ゲストが「アカウントを作成」 | 今のリストを残したまま、複数の端末でログインできます |
+| 招待 | 管理者の招待リンク | 取得枠がゲスト・自己登録とは別なので、ほかの利用者が使い切っても影響を受けません |
+| 管理者 | 初回起動時に作成 | 招待、パスワード再設定、アカウント削除、取得状況の確認ができます |
 
-回数はメモリ上で数えているため、再起動するとリセットされます。Eventernote の仕様変更でデータを読み取れなくなった場合は、`eventernote.py` の解析処理を修正してください。
+## アクセス制限の設定
+
+アクセス制限の値はすべて [`config.default.toml`](config.default.toml) にあり、項目ごとに説明があります。このファイルは直接編集せず、変更したい項目だけを `data/config.toml` に書いてください。例：
+
+```toml
+[eventernote]
+daily_max = 2000                            # Eventernote への問い合わせは1日2000回まで
+
+[requests]
+per_ip = { burst = 100, every = 0.5 }       # IP ごとに連続100回、以降は0.5秒に1回
+```
+
+変更後は `docker compose restart` を実行します。名前の間違いや不正な値があるとサーバーは起動せず、理由をログに出力します。`docker compose logs` で確認してください。
+
+| セクション | 内容 |
+|---|---|
+| `[eventernote]` | Eventernote へのアクセス：間隔、1日の上限、待機数の上限、利用者ごと・ゲスト全体の取得枠 |
+| `[cache]` | 全員で共有するキャッシュの有効期間と、「更新」を押しても再取得しない期間 |
+| `[requests]` | このサイトへのアクセス：接続数、IP・アカウントごとの頻度、ログインとゲスト作成の回数 |
+| `[accounts]` | 種類ごとのアカウント数の上限、フォロー数の上限、ゲストの保存日数 |
+
+次の保護は固定で、設定ファイルにはありません。
+
+- Eventernote が 403・429・503 を返したときや失敗が続いたときは、取得を自動で一時停止します。失敗が続くほど長くなり（最長1時間）、その間は以前のデータを表示します。
+- 回数はメモリ上で数えているため、再起動するとリセットされます。
+- コンテナの CPU とメモリの上限は `compose.yaml` にあります。
+
+## トラブルシューティング
+
+- **Eventernote のデータを取得できない**：Eventernote の仕様が変わった可能性があります。`eventernote.py` の解析処理を修正してください。
+- **Eventernote でお気に入りを変えたのに反映されない**：「更新」を押してください。普通にページを開いた場合は、最大1分遅れます。
 
 ## 翻訳
 
-画面の文言とエラーメッセージはすべて `static/i18n.js` にあり、各項目は繁体字中国語、日本語、英語の順に並んでいます。サーバーはエラーコードだけを返し、`e_<コード>` の文言が表示されます。
+画面の文言とエラーメッセージはすべて [`static/i18n.js`](static/i18n.js) にあり、各項目は繁体字中国語、日本語、英語の順に並んでいます。サーバーはエラーコードだけを返し、`e_<コード>` の文言が表示されます。
 
 ## 開発とリリース
 
-コミットメッセージは [Conventional Commits](https://www.conventionalcommits.org/ja/) に従ってください。最初に `npm install` を実行すると（Node.js 26.13 以上が必要）、以降はコミットのたびに形式が自動でチェックされます。`main` に push すると、GitHub Actions 上の semantic-release がバージョンを決定し、タグと GitHub Release を作成します。新しいバージョンが出ると、Docker イメージ（amd64、arm64）も自動でビルドされ、`latest`、`1`、`1.1`、`1.1.0` のようなタグで `ghcr.io/l-law1iet/dd-monitor` に公開されます。
+コミットメッセージは [Conventional Commits](https://www.conventionalcommits.org/ja/) に従ってください。最初に `npm install` を実行すると（Node.js 26.13 以上が必要）、以降はコミットのたびに形式が自動でチェックされます。
 
-| コミット | リリース |
+`main` に push すると、GitHub Actions がコミットの形式と構文をチェックし、semantic-release がバージョンを決めてタグと GitHub Release を作成します。新しいバージョンが出ると、Docker イメージ（amd64、arm64）もビルドされ、`latest`、`1`、`1.3`、`1.3.0` のようなタグで `ghcr.io/l-law1iet/dd-monitor` に公開されます。
+
+| コミット | バージョン |
 |---|---|
-| `fix: ...` | パッチ (1.0.0 → 1.0.1) |
-| `feat: ...` | マイナー (1.0.0 → 1.1.0) |
-| `feat!: ...` / `BREAKING CHANGE:` | メジャー (1.0.0 → 2.0.0) |
-| `docs:` `chore:` `ci:` `refactor:` `test:` … | なし |
+| `fix: ...` | 1.0.0 → 1.0.1 |
+| `feat: ...` | 1.0.0 → 1.1.0 |
+| `feat!: ...` または本文に `BREAKING CHANGE:` | 1.0.0 → 2.0.0 |
+| `docs:`、`chore:`、`ci:`、`refactor:`、`test:` など | リリースなし |
 
 ## ライセンス
 
