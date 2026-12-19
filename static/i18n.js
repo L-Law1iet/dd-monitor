@@ -132,6 +132,8 @@ const TEXT = {
 
   // Tickets
   ticketTitle: ['票券紀錄', 'チケット記録', 'Ticket'],
+  seatType: ['席種', '席種', 'Seat type'],
+  seatTypeHint: ['例如 S席', '例：S席', 'e.g. S seat'],
   seat: ['席位', '座席', 'Seat'],
   seatHint: ['例如 1 樓 A 列 12 號', '例：1階 A列 12番', 'e.g. Floor 1, Row A, Seat 12'],
   price: ['票價', 'チケット代', 'Price'],

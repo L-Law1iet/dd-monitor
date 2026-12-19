@@ -87,8 +87,9 @@ def parse_ticket(body):
     bad = en.FetchError("bad_ticket", 400)
     event_id, date = int(body["id"]), str(body.get("date") or "")
     seat, memo = str(body.get("seat") or "").strip(), str(body.get("memo") or "").strip()
+    seat_type = str(body.get("seat_type") or "").strip()
     currency, price = str(body.get("currency") or "JPY"), body.get("price")
-    if event_id <= 0 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) or len(seat) > 60 or len(memo) > 500:
+    if event_id <= 0 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) or len(seat) > 60 or len(memo) > 500 or len(seat_type) > 40:
         raise bad
     if currency not in CURRENCIES:
         raise bad
@@ -105,8 +106,8 @@ def parse_ticket(body):
             raise bad
         price = round(price, 2)
     ticket = {"id": event_id, "title": str(body.get("title") or "")[:200], "date": date,
-              "seat": seat, "price": price, "currency": currency, "memo": memo}
-    return ticket, not seat and not memo and price is None
+              "seat_type": seat_type, "seat": seat, "price": price, "currency": currency, "memo": memo}
+    return ticket, not seat_type and not seat and not memo and price is None
 
 
 def tickets_csv(uid):
@@ -115,10 +116,10 @@ def tickets_csv(uid):
         return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
     out = io.StringIO()
     w = csv.writer(out)
-    w.writerow(["date", "title", "seat", "price", "currency", "memo", "url"])
+    w.writerow(["date", "title", "seat_type", "seat", "price", "currency", "memo", "url"])
     for t in store.tickets(uid):
         price = "" if t["price"] is None else (int(t["price"]) if t["price"] == int(t["price"]) else t["price"])
-        w.writerow([t["date"], cell(t["title"]), cell(t["seat"]), price, t["currency"], cell(t["memo"]),
+        w.writerow([t["date"], cell(t["title"]), cell(t["seat_type"]), cell(t["seat"]), price, t["currency"], cell(t["memo"]),
                     f"{en.BASE}/events/{t['id']}"])
     return ("\ufeff" + out.getvalue()).encode()  # the BOM makes Excel read it as UTF-8
 

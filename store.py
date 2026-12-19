@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS invites(
   token TEXT PRIMARY KEY, user_id INTEGER REFERENCES users ON DELETE CASCADE, expires REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS tickets(
   user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, event_id INTEGER NOT NULL,
-  title TEXT NOT NULL, date TEXT NOT NULL, seat TEXT NOT NULL, price REAL, currency TEXT NOT NULL,
+  title TEXT NOT NULL, date TEXT NOT NULL, seat_type TEXT NOT NULL DEFAULT '', seat TEXT NOT NULL, price REAL, currency TEXT NOT NULL,
   memo TEXT NOT NULL, updated REAL NOT NULL, PRIMARY KEY(user_id, event_id));
 """
 
@@ -81,6 +81,8 @@ def _migrate(c):
         c.execute("ALTER TABLE users ADD COLUMN google_sub TEXT")
         c.execute("ALTER TABLE users ADD COLUMN google_email TEXT NOT NULL DEFAULT ''")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_sub)")
+    if "seat_type" not in {r["name"] for r in c.execute("PRAGMA table_info(tickets)")}:
+        c.execute("ALTER TABLE tickets ADD COLUMN seat_type TEXT NOT NULL DEFAULT ''")
 
 
 def init():
@@ -313,7 +315,7 @@ def google_signup(sub, email, guest_id=None):
 
 # ---- Tickets ----
 
-TICKET_FIELDS = ("event_id", "title", "date", "seat", "price", "currency", "memo")
+TICKET_FIELDS = ("event_id", "title", "date", "seat_type", "seat", "price", "currency", "memo")
 
 
 def tickets(uid):
@@ -329,9 +331,10 @@ def save_ticket(uid, t, limit):
         exists = c.execute("SELECT 1 FROM tickets WHERE user_id=? AND event_id=?", (uid, t["id"])).fetchone()
         if not exists and c.execute("SELECT count(*) FROM tickets WHERE user_id=?", (uid,)).fetchone()[0] >= limit:
             return False
-        c.execute("INSERT OR REPLACE INTO tickets(user_id,event_id,title,date,seat,price,currency,memo,updated) "
-                  "VALUES(?,?,?,?,?,?,?,?,?)",
-                  (uid, t["id"], t["title"], t["date"], t["seat"], t["price"], t["currency"], t["memo"], time.time()))
+        c.execute("INSERT OR REPLACE INTO tickets(user_id,event_id,title,date,seat_type,seat,price,currency,memo,updated) "
+                  "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                  (uid, t["id"], t["title"], t["date"], t["seat_type"], t["seat"], t["price"], t["currency"], t["memo"],
+                   time.time()))
         return True
 
 

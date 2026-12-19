@@ -35,7 +35,7 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .tbtn{font-size:12.5px;padding:1px 9px;margin:6px 0 0;border-radius:20px;color:var(--mute)}
 #tT:focus{outline:none}
 .tform{display:grid;gap:10px;margin-top:12px}.tform label{display:grid;gap:3px;font-size:13.5px;color:var(--mute)}
-.tform .pr{display:flex;gap:8px}.tform .pr .grow{flex:1;min-width:0}.tform .sh .ic{color:var(--acc)}.tform textarea{resize:vertical;min-height:70px}
+.tform .pr{display:flex;gap:8px}.tform .pr .grow{flex:1;min-width:0}.tform .pr .st{flex:0 1 9em;min-width:0}.tform .sh .ic{color:var(--acc)}.tform textarea{resize:vertical;min-height:70px}
 .tform .acts{display:flex;gap:8px;justify-content:flex-end}.tform .acts .del{margin-right:auto;color:var(--warn)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:900px;margin:auto;padding:20px 16px 60px}
@@ -211,7 +211,10 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
   <div class="row" style="border:0"><h2 id="tT" class="sh" style="flex:1" tabindex="-1" autofocus data-t="ticketTitle" data-icon="ticket"></h2></div>
   <div class="mute" id="tEvent"></div>
   <form class="tform" id="tForm">
-    <label><span class="sh" data-t="seat" data-icon="seat"></span><input id="tSeat" maxlength="60" autocomplete="off" data-t-ph="seatHint"></label>
+    <div class="pr">
+      <label class="st"><span class="sh" data-t="seatType" data-icon="tag"></span><input id="tType" maxlength="40" autocomplete="off" data-t-ph="seatTypeHint"></label>
+      <label class="grow"><span class="sh" data-t="seat" data-icon="seat"></span><input id="tSeat" maxlength="60" autocomplete="off" data-t-ph="seatHint"></label>
+    </div>
     <div class="pr">
       <label class="grow"><span class="sh" data-t="price" data-icon="cash"></span><input id="tPrice" type="number" min="0" max="100000000" step="any" inputmode="decimal" data-t-ph="priceHint"></label>
       <label><span class="sh" data-t="currency" data-icon="exchange"></span><select id="tCur"></select></label>
@@ -266,7 +269,8 @@ const money = (v, c) => SYMBOLS[c] + v.toLocaleString(LOCALE, {maximumFractionDi
 function ticketBits(e) {
   const tk = tickets[e.id];
   // Each recorded detail with its own icon, matching the ticket dialog
-  const parts = tk ? [tk.seat && el('span', {title: t('seat')}, icon('seat', 14), tk.seat),
+  const seat = tk && [tk.seat_type, tk.seat].filter(Boolean).join('・');
+  const parts = tk ? [seat && el('span', {title: [tk.seat_type && t('seatType'), tk.seat && t('seat')].filter(Boolean).join('・')}, icon('seat', 14), seat),
     tk.price != null && el('span', {title: t('price')}, icon('cash', 14), money(tk.price, tk.currency)),
     tk.memo && el('span', {title: t('memo')}, icon('note', 14), tk.memo)].filter(Boolean) : [];
   return [parts.length ? el('div', {className: 'ticket'}, ...parts) : null,
@@ -653,7 +657,7 @@ function openTicket(e) {
   const tk = tickets[e.id] || {};
   editing = e;
   $('tEvent').textContent = `${fmt(e.date, {year: 'numeric', month: 'numeric', day: 'numeric'})}　${e.title}`;
-  $('tSeat').value = tk.seat || ''; $('tPrice').value = tk.price ?? ''; $('tMemo').value = tk.memo || '';
+  $('tType').value = tk.seat_type || ''; $('tSeat').value = tk.seat || ''; $('tPrice').value = tk.price ?? ''; $('tMemo').value = tk.memo || '';
   let last = 'JPY'; try { last = localStorage.getItem('currency') || 'JPY'; } catch {}
   $('tCur').value = tk.currency || (CURRENCIES.includes(last) ? last : 'JPY');
   $('tDel').hidden = !tickets[e.id]; $('tErr').textContent = '';
@@ -664,7 +668,7 @@ async function saveTicket(clear) {
   btn.disabled = true; $('tErr').textContent = '';
   try {
     const d = await api('ticket', clear ? {id: e.id, date: e.date} : {id: e.id, title: e.title, date: e.date,
-      seat: $('tSeat').value, price: $('tPrice').value === '' ? null : +$('tPrice').value, currency: $('tCur').value, memo: $('tMemo').value});
+      seat_type: $('tType').value, seat: $('tSeat').value, price: $('tPrice').value === '' ? null : +$('tPrice').value, currency: $('tCur').value, memo: $('tMemo').value});
     if (d.ticket) { tickets[e.id] = d.ticket; try { localStorage.setItem('currency', d.ticket.currency); } catch {} }
     else delete tickets[e.id];
     $('tdlg').close(); render(); renderHistory();
