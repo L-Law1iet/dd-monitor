@@ -7,7 +7,7 @@
 <script src="/icons.js"></script>
 <script src="/i18n.js"></script>
 <style>
-:root{color-scheme:light;--bg:#f3f5f7;--card:#fff;--ink:#1f2933;--mute:#5f6b78;--line:#dde3e9;--acc:#026aa7;--sky:#38bdf8;--soft:#e3f3fd;--warn:#9a4b00}
+:root{color-scheme:light;--bg:#f3f5f7;--card:#fff;--ink:#1f2933;--mute:#5f6b78;--line:#dde3e9;--acc:#026aa7;--sky:#38bdf8;--bar:#0284c7;--soft:#e3f3fd;--warn:#9a4b00}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Noto Sans TC","Noto Sans JP",sans-serif}
@@ -41,9 +41,9 @@ header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18p
 h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}h3{font-size:14.5px;margin:18px 0 6px}
 .mute{color:var(--mute);font-size:13px}.err{color:var(--warn);font-size:14px}
 .tabs{display:flex;gap:4px;box-shadow:inset 0 -1px var(--line);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
-.tabs a{padding:9px 14px;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
+.tabs a{display:inline-flex;align-items:center;padding:9px 14px;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
 .tabs a:hover{color:var(--ink);text-decoration:none}.tabs a[aria-selected=true]{color:var(--acc);border-color:var(--sky)}
-.tabs .n{font-weight:400;font-size:12.5px;margin-left:5px;background:var(--soft);color:var(--acc);border-radius:9px;padding:0 6px}
+.tabs .n{font-weight:400;font-size:12px;line-height:18px;margin-left:6px;background:var(--soft);color:var(--acc);border-radius:9px;padding:0 7px;font-variant-numeric:tabular-nums}
 .head{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
 .day{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding:12px 0}
 .date b{display:block;font-size:17px;line-height:1.25;font-variant-numeric:tabular-nums}
@@ -55,9 +55,23 @@ h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}h3{font-size:14.5
 .tag{display:inline-block;background:var(--soft);color:var(--acc);border-radius:5px;padding:0 7px;font-size:12.5px;margin:4px 5px 0 0}
 .tag.warn{background:none;color:var(--warn);border:1px solid}
 .langbox{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}.langbox select{color:var(--ink)}
-.hrow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0}
-.hrow span{overflow-wrap:anywhere}.hbar{height:8px;border-radius:4px;background:var(--sky);min-width:2px}
-.hrow .mute{white-space:nowrap;text-align:right}#historyEvents{margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.stat .lb{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}.stat .lb .ic{color:var(--acc)}
+.stat .v{font-size:24px;font-weight:600;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}
+.stat .v.sm{font-size:18px;padding-top:4px}.stat .sub{color:var(--mute);font-size:12.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px 10px}
+.card-h{display:flex;align-items:baseline;gap:10px;padding:8px 0 4px}.card-h h3{margin:0}
+.hrow{display:grid;grid-template-columns:1.6em minmax(0,10em) minmax(0,1fr);gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.hrow:first-child{border-top:0}
+.hrank{text-align:right;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}.hrank.top{color:var(--acc);font-weight:700}
+.hname{min-width:0}.hname b{display:block;font-weight:600;overflow-wrap:anywhere;line-height:1.35}.hname small{color:var(--mute);font-size:12px}
+.htrack{display:flex;align-items:center;gap:8px;min-width:0}
+.hbar{height:12px;border-radius:0 4px 4px 0;background:var(--bar);min-width:3px;flex:none}
+.hval{font-weight:600;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.more{display:block;margin:6px auto 0;border:0;background:none;color:var(--acc);font-size:13.5px}
+@media(max-width:520px){.hrow{grid-template-columns:1.4em minmax(0,7em) minmax(0,1fr);gap:8px}}
+#historyEvents{margin-top:18px}
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -104,8 +118,12 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
     <div id="historyMsg"></div>
     <p class="mute" data-t="historyNote"></p>
     <div id="historyBody">
-      <h3 data-t="historyByArtist"></h3>
-      <div id="historyList"></div>
+      <div class="stats" id="historyStats"></div>
+      <div class="card">
+        <div class="card-h"><h3 class="sh" data-t="historyByArtist" data-icon="mic"></h3><span class="mute" id="historyArtistN"></span></div>
+        <div id="historyList"></div>
+        <button class="more" id="historyMore" hidden></button>
+      </div>
       <div id="historyEvents"></div>
     </div>
   </section>
@@ -165,6 +183,8 @@ applyI18n();
 $('minePeriod').dataset.default = $('feedPeriod').dataset.default = 'all';
 $('historyPeriod').dataset.desc = '1';
 const SITE = 'https://www.eventernote.com';
+const ARTIST_ROWS = 10;
+let showAllArtists = false;
 let cfg = {user: '', actors: [], today: ''}, tickets = {}, editing = null, history = null, historyErr = '', mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
 
 // Always build nodes with textContent so outside text is never parsed as HTML
@@ -344,8 +364,7 @@ function renderHistory() {
   const spend = {};
   for (const e of events) { const tk = tickets[e.id]; if (tk?.price != null) spend[tk.currency] = (spend[tk.currency] || 0) + tk.price; }
   const spent = Object.entries(spend).map(([c, v]) => money(v, c)).join(' + ');
-  $('historyInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '')
-    + (spent ? t('historySpend', {v: spent}) : '');
+  $('historyInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '');
   const names = new Map(cfg.actors.map(a => [a.id, a.name])), counts = new Map();
   for (const e of events) for (const a of e.actors) if (names.has(a.id)) {
     const c = counts.get(a.id) || counts.set(a.id, {id: a.id, count: 0, last: ''}).get(a.id);
@@ -354,12 +373,30 @@ function renderHistory() {
   if (events.length) timeline($('historyEvents'), events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: names.get(a.id)})), true);
   else note($('historyEvents'), t('historyEmpty'));
   const rows = [...counts.values()].sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
+  // Summary tiles above the chart
+  const tile = (ic, label, value, sub, small) => el('div', {className: 'stat'},
+    el('div', {className: 'lb'}, icon(ic, 15), label), el('div', {className: 'v' + (small ? ' sm' : ''), textContent: value}),
+    sub && el('div', {className: 'sub', textContent: sub}));
+  $('historyStats').replaceChildren(...[
+    tile('calendar', t('statEvents'), events.length.toLocaleString(LOCALE)),
+    tile('mic', t('statArtists'), counts.size.toLocaleString(LOCALE)),
+    tile('checkCircle', t('statTop'), rows.length ? names.get(rows[0].id) : '—', rows.length ? t('historyTimes', {n: rows[0].count}) : '', true),
+    !cfg.guest && tile('ticket', t('statSpend'), spent || '—', spent ? '' : t('statSpendNone'), spent.length > 12)].filter(Boolean));
+  $('historyArtistN').textContent = rows.length ? t('artistCount', {n: rows.length}) : '';
+  $('historyMore').hidden = rows.length <= ARTIST_ROWS;
+  $('historyMore').textContent = showAllArtists ? t('showLess') : t('showAll', {n: rows.length});
   if (!rows.length) return note($('historyList'), cfg.actors.length ? t('historyNone') : t('noFollows'));
-  const top = rows[0].count;
-  $('historyList').replaceChildren(...rows.map(c => el('div', {className: 'hrow'},
-    el('span', {textContent: names.get(c.id)}),
-    el('div', {className: 'hbar', style: `width:${c.count / top * 100}%`}),
-    el('span', {className: 'mute', textContent: `${t('historyTimes', {n: c.count})}・${t('historyLast', {date: fmt(c.last, {year: 'numeric', month: 'numeric', day: 'numeric'})})}`}))));
+  // Ranked bars: one series, so one colour; the count sits just past the bar end
+  const top = rows[0].count, day = d => fmt(d, {year: 'numeric', month: 'numeric', day: 'numeric'});
+  $('historyList').replaceChildren(...rows.slice(0, showAllArtists ? rows.length : ARTIST_ROWS).map((c, i) => {
+    const name = names.get(c.id), times = t('historyTimes', {n: c.count}), last = t('historyLast', {date: day(c.last)});
+    return el('div', {className: 'hrow', title: `${name}：${times}・${last}`},
+      el('span', {className: 'hrank' + (i < 3 ? ' top' : ''), textContent: i + 1}),
+      el('div', {className: 'hname'}, el('b', {textContent: name}), el('small', {textContent: last})),
+      el('div', {className: 'htrack'},
+        el('div', {className: 'hbar', style: `width:calc((100% - 4.5em) * ${c.count / top})`}),
+        el('span', {className: 'hval', textContent: times})));
+  }));
 }
 async function setCfg(c) { cfg = {...cfg, ...c}; }
 async function load(force = false, sync = true) {
@@ -407,6 +444,7 @@ $('close').onclick = () => $('dlg').close();
 $('refresh').onclick = async () => { try { cfg = await api('config'); load(true); } catch (e) { $('status').textContent = e.message; } };
 $('filter').oninput = $('minePeriodM').onchange = $('feedPeriodM').onchange = render;
 $('historyPeriodM').onchange = renderHistory;
+$('historyMore').onclick = () => { showAllArtists = !showAllArtists; renderHistory(); };
 // Changing the year resets the month to "Whole year"
 for (const [id, fn] of [['minePeriod', render], ['feedPeriod', render], ['historyPeriod', renderHistory]])
   $(id).onchange = () => { $(id + 'M').value = ''; fn(); };

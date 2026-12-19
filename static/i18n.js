@@ -66,6 +66,14 @@ const TEXT = {
   historyTotal: ['共參加 {n} 場活動', '参加したイベントは{n}件', '{n|event|events} attended'],
   historyTruncated: ['（只載入最近 {n} 場）', '（直近{n}件のみ読み込み）', ' (only the latest {n} loaded)'],
   historyEmpty: ['這段期間沒有參加紀錄。', 'この期間の参加記録はありません。', 'No attended events in this period.'],
+  statEvents: ['參加場數', '参加したイベント', 'Events attended'],
+  statArtists: ['看過的關注藝人', '見たフォロー中の出演者', 'Followed artists seen'],
+  statTop: ['最常看的藝人', '最も多く見た出演者', 'Seen most'],
+  statSpend: ['票價合計', 'チケット代合計', 'Spent on tickets'],
+  statSpendNone: ['記錄票價後會顯示在這裡', 'チケット代を記録するとここに表示されます', 'Record ticket prices to see this'],
+  artistCount: ['{n} 位', '{n}組', '{n|artist|artists}'],
+  showAll: ['顯示全部 {n} 位', 'すべて表示（{n}組）', 'Show all {n}'],
+  showLess: ['收合', '閉じる', 'Show less'],
   historyTimes: ['{n} 次', '{n}回', '{n|time|times}'],
   historyLast: ['最近 {date}', '最終 {date}', 'last {date}'],
   historyNone: ['這段期間沒有參加關注藝人的活動。', 'この期間、フォロー中の出演者のイベントには参加していません。', 'No events by artists you follow in this period.'],
@@ -122,7 +130,6 @@ const TEXT = {
   editTicket: ['編輯票券', 'チケットを編集', 'Edit ticket'],
   seatIs: ['席位 {s}', '座席 {s}', 'Seat {s}'],
   ticketNeedAccount: ['登入帳號後才能記錄席位和票價，請先建立帳號或使用 Google 登入。', 'アカウントでログインすると座席やチケット代を記録できます。アカウントを作成するか、Google でログインしてください。', 'Log in with an account to record seats and prices. Create an account or sign in with Google.'],
-  historySpend: ['・票價合計 {v}', '・チケット代合計 {v}', ' · tickets total {v}'],
 
   // Admin
   accounts: ['帳號', 'アカウント', 'Accounts'],
