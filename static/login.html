@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DD Monitor</title>
+<script src="/icons.js"></script>
 <script src="/i18n.js"></script>
 <style>
 :root{color-scheme:light;--bg:#f3f5f7;--card:#fff;--ink:#1f2933;--line:#dde3e9;--acc:#026aa7;--on:#fff;--warn:#9a4b00}
@@ -30,7 +31,7 @@ p{margin:0;color:var(--warn);min-height:1.5em}
   <div><label for="en" data-t="enLabel"></label><input id="en" autocapitalize="none" autocomplete="off" spellcheck="false" required></div>
   <button id="start" data-t="start"></button>
   <div class="hint" data-t="startHint"></div>
-  <a class="google gsi" href="/auth/google" hidden data-t="googleLogin"></a>
+  <a class="google" href="/auth/google" hidden data-t="googleLogin" data-icon="google"></a>
   <button type="button" class="alt" id="toLogin" data-t="toLogin"></button>
   <p id="gErr" role="alert"></p>
 </form>
@@ -39,7 +40,7 @@ p{margin:0;color:var(--warn);min-height:1.5em}
   <div id="nameBox"><label for="name" data-t="name"></label><input id="name" name="username" autocomplete="username" autocapitalize="none" maxlength="24" required></div>
   <div><label for="pw" data-t="password"></label><input id="pw" type="password" autocomplete="current-password" required></div>
   <button id="go" data-t="login"></button>
-  <a class="google gsi" href="/auth/google" hidden data-t="googleLogin"></a>
+  <a class="google" href="/auth/google" hidden data-t="googleLogin" data-icon="google"></a>
   <button type="button" class="alt" id="toGuest" data-t="toGuest"></button>
   <p id="err" role="alert"></p>
 </form>

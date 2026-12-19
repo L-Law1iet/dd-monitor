@@ -58,7 +58,7 @@ const TEXT = {
   open: ['開場 {t}', '開場 {t}', 'Doors {t}'],
   startAt: ['開演 {t}', '開演 {t}', 'Starts {t}'],
   noDetails: ['時間與會場未公布', '時間・会場は未発表', 'Time and venue not announced'],
-  joined: ['✓ 已登記參加', '✓ 参加登録済み', '✓ Attending'],
+  joined: ['已登記參加', '参加登録済み', 'Attending'],
   conflict: ['當天已有其他活動', '同じ日に別の予定あり', 'You have another event that day'],
 
   history: ['參加紀錄', '参加実績', 'Attended events'],
@@ -118,7 +118,7 @@ const TEXT = {
   save: ['儲存', '保存', 'Save'],
   cancel: ['取消', 'キャンセル', 'Cancel'],
   deleteTicket: ['刪除紀錄', '記録を削除', 'Delete'],
-  addTicket: ['＋ 記錄票券', '＋ チケットを記録', '+ Add ticket'],
+  addTicket: ['記錄票券', 'チケットを記録', 'Add ticket'],
   editTicket: ['編輯票券', 'チケットを編集', 'Edit ticket'],
   seatIs: ['席位 {s}', '座席 {s}', 'Seat {s}'],
   ticketNeedAccount: ['登入帳號後才能記錄席位和票價，請先建立帳號或使用 Google 登入。', 'アカウントでログインすると座席やチケット代を記録できます。アカウントを作成するか、Google でログインしてください。', 'Log in with an account to record seats and prices. Create an account or sign in with Google.'],
@@ -205,16 +205,17 @@ function t(key, params = {}) {
 // Server reply {error: code, params} -> message in the current language
 const errorText = d => TEXT['e_' + d.error] ? t('e_' + d.error, d.params) : d.error ? t('unknownError', {code: d.error}) : t('serverDown');
 
-// Fill in data-t (text), data-t-ph (placeholder) and data-t-aria (aria-label), and build the language menu
+// Fill in data-t (text), data-t-ph (placeholder), data-t-aria (aria-label) and data-t-title (tooltip),
+// add data-icon icons (static/icons.js), and build the language menu
 function applyI18n() {
   for (const n of document.querySelectorAll('[data-t]')) n.textContent = t(n.dataset.t, n.dataset);
   for (const n of document.querySelectorAll('[data-t-ph]')) n.placeholder = t(n.dataset.tPh);
   for (const n of document.querySelectorAll('[data-t-aria]')) n.setAttribute('aria-label', t(n.dataset.tAria));
   const s = document.getElementById('lang');
-  // Google's "G" mark on every Google sign-in button (class gsi), as Google's branding guidelines ask
-  for (const n of document.querySelectorAll('.gsi')) n.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" viewBox="0 0 48 48" width="18" height="18"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>');
+  for (const n of document.querySelectorAll('[data-t-title]')) n.title = t(n.dataset.tTitle);
   // The globe icon helps people who can't read the current language find the switcher
-  s.insertAdjacentHTML('beforebegin', '<svg class="globe" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>');
+  s.before(icon('globe'));
+  applyIcons();
   s.append(...['繁體中文', '日本語', 'English'].map((name, i) => new Option(name, LANGS[i], false, i === LANG)));
   s.onchange = () => { try { localStorage.setItem('lang', s.value); } catch {} location.reload(); };
 }
