@@ -73,6 +73,17 @@ h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}h3{font-size:14.5
 .more{display:block;margin:6px auto 0;border:0;background:none;color:var(--acc);font-size:13.5px}
 @media(max-width:520px){.hrow{grid-template-columns:1.4em minmax(0,7em) minmax(0,1fr);gap:8px}}
 #historyEvents{margin-top:18px}
+.cchart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;height:150px;margin-top:22px;border-bottom:1px solid var(--line)}
+.ccol{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding:0;border:0;border-radius:0;background:none;min-width:0}
+.ccol:hover,.ccol:focus-visible{background:var(--soft)}.ccol:disabled{cursor:default;background:none}
+.ccol .b{width:min(24px,70%);border-radius:4px 4px 0 0;background:var(--bar)}
+.cchart.sel .ccol:not([aria-pressed=true]) .b{opacity:.35}
+.ccol .v{font-size:12px;font-weight:600;line-height:1;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.ccol::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;
+  background:var(--ink);color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .1s;z-index:2}
+.ccol:hover::after,.ccol:focus-visible::after{opacity:1}
+.cx{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:5px;font-size:11.5px;color:var(--mute);text-align:center;white-space:nowrap}
+#periodCard{margin-top:14px}
 .card+.grid2,.grid2{margin-top:14px}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px;align-items:start}
 .hint{font-size:12.5px;margin:8px 0 2px}.hrow.other .hname b{font-weight:400;color:var(--mute)}
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
@@ -122,6 +133,12 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
     <div id="historyMsg"></div>
     <p class="mute" data-t="historyNote"></p>
     <div id="historyBody">
+      <div class="card" id="periodCard">
+        <div class="card-h"><h3 class="sh" data-icon="chart"><span id="periodTitle"></span></h3><span class="mute" id="periodInfo"></span></div>
+        <div class="cchart" id="periodChart" role="group"></div>
+        <div class="cx" id="periodAxis" aria-hidden="true"></div>
+        <p class="mute hint" id="periodHint"></p>
+      </div>
       <div id="historyEvents"></div>
     </div>
   </section>
@@ -397,8 +414,48 @@ function renderAttended() {
   const events = history.events.filter(e => inPeriod(hp, e.date));
   $('historyInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '');
   const names = new Map(cfg.actors.map(a => [a.id, a.name]));
+  periodChart(hp);
   if (events.length) timeline($('historyEvents'), events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: names.get(a.id)})), true);
   else note($('historyEvents'), t('historyEmpty'));
+}
+// Column chart above the attended list: months of the chosen year, or years when "All" is chosen.
+// Bars start at a zero baseline; only the tallest and the selected bar carry a number, the rest show it on hover.
+function periodChart(hp) {
+  const all = hp === 'all', year = all ? '' : hp.slice(1, 5), picked = hp[0] === 'm' ? hp.slice(1) : '';
+  const counts = new Map();
+  for (const e of history.events) {
+    const key = all ? e.date.slice(0, 4) : e.date.startsWith(year) ? e.date.slice(0, 7) : null;
+    if (key) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  let keys;
+  if (all) {
+    const ys = [...counts.keys()].map(Number);
+    keys = ys.length ? Array.from({length: Math.max(...ys) - Math.min(...ys) + 1}, (_, i) => String(Math.min(...ys) + i)) : [];
+  } else keys = Array.from({length: 12}, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
+  $('periodCard').hidden = !keys.length;
+  if (!keys.length) return;
+  const label = k => all ? fmt(k + '-01-01', {year: 'numeric'}) : fmt(k + '-01', {month: 'short'});
+  const longLabel = k => all ? fmt(k + '-01-01', {year: 'numeric'}) : fmt(k + '-01', {year: 'numeric', month: 'long'});
+  const top = Math.max(0, ...keys.map(k => counts.get(k) || 0));
+  const total = keys.reduce((n, k) => n + (counts.get(k) || 0), 0);
+  $('periodTitle').textContent = all ? t('yearChart') : t('monthChart');
+  $('periodInfo').textContent = all ? t('historyTotal', {n: total}) : `${fmt(year + '-01-01', {year: 'numeric'})}・${t('eventCount', {n: total})}`;
+  $('periodHint').textContent = all ? t('yearChartHint') : t('monthChartHint');
+  $('periodChart').classList.toggle('sel', !!picked);
+  $('periodChart').replaceChildren(...keys.map(k => {
+    const n = counts.get(k) || 0, on = k === picked, tip = `${longLabel(k)}：${t('eventCount', {n})}`;
+    const b = el('button', {className: 'ccol', type: 'button', disabled: !n, onclick: () => {
+      if (all) { $('historyPeriod').value = k; $('historyPeriodM').value = ''; }
+      else $('historyPeriodM').value = on ? '' : k;  // clicking the picked month goes back to the whole year
+      renderAttended();
+    }},
+      n && (n === top || on) ? el('span', {className: 'v', textContent: n}) : null,
+      el('span', {className: 'b', style: `height:calc((100% - 18px) * ${n / (top || 1)})`}));
+    b.dataset.tip = tip; b.setAttribute('aria-label', tip);
+    if (!all) b.setAttribute('aria-pressed', on);
+    return b;
+  }));
+  $('periodAxis').replaceChildren(...keys.map(k => el('span', {textContent: label(k)})));
 }
 // A ranked bar list. rows: [{key, name, sub, value, label, title, other}], already sorted; one colour for all bars
 function rankList(box, rows, limit) {

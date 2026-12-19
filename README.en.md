@@ -10,7 +10,7 @@ A clean way to view [Eventernote](https://www.eventernote.com/). See the events 
 - **My events**: upcoming events you registered for on Eventernote, with a countdown, door and start times, and the venue. Filter by year or month.
 - **Events by artists you follow**: one timeline for everyone you follow. Filter by artist, year, month or keyword. Events you're attending and same-day clashes are marked.
 - **Favorites sync**: artists you add to or remove from your Eventernote favorites update automatically. You can also search for other artists and follow them here.
-- **Attended events**: the events you've attended. It shows this year by default, and you can switch to all time, a year, or a month.
+- **Attended events**: the events you've attended, with a bar chart of events per month (per year when showing all time); click a bar to filter. It shows this year by default, and you can switch to all time, a year, or a month.
 - **Stats**: totals for events, venues and ticket spending, plus rankings of how often you've seen each artist you follow, your top 10 venues, and ticket spending by artist. Filter by year or month.
 - **Ticket records**: once logged in to an account, record the seat, price and notes for events in My events and Attended. The Stats page shows the ticket total and spending by artist, and you can download everything as CSV.
 - **No sign-up**: enter an Eventernote ID to start. Create an account or sign in with Google later if you want to use it on other devices.
