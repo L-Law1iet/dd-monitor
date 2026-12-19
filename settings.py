@@ -1,4 +1,4 @@
-"""流量控管設定：先讀 config.default.toml，再用 data/config.toml（若存在）覆寫。"""
+"""Rate-limit settings: read config.default.toml, then apply data/config.toml on top if it exists."""
 import os
 import sys
 import tomllib
@@ -14,7 +14,7 @@ class ConfigError(Exception):
 
 
 def _merge(base, extra, where=""):
-    """只接受預設檔裡有的名稱；數值須為正數，預設是整數的必須填整數。"""
+    """Only accept keys from the defaults; values must be positive, and integers where the default is an integer."""
     out = dict(base)
     for key, value in extra.items():
         name, default = where + key, base.get(key)

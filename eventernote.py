@@ -1,4 +1,4 @@
-"""Eventernote 公開頁面的抓取與解析（含快取與節流）。"""
+"""Fetch and parse public Eventernote pages, with caching and throttling."""
 import hashlib
 import html
 import http.client
@@ -19,7 +19,7 @@ from settings import C
 
 BASE = "https://www.eventernote.com"
 CACHE_DIR = Path(__file__).parent / "data" / "cache"
-# 數值說明見 config.default.toml
+# See config.default.toml for what each value means
 _up, _cache = C["eventernote"], C["cache"]
 CACHE_TTL = _cache["events_ttl"]
 FORCE_MIN_AGE = _cache["refresh_min_age"]
@@ -34,24 +34,24 @@ MAX_PAGES = _up["max_pages"]
 HISTORY_PAGES = _up["history_pages"]
 MAX_WAITING = _up["max_waiting"]
 MAX_WAITING_USER = _up["max_waiting_per_user"]
-MAX_WAITING_PUBLIC = _up["max_waiting_public"]  # 其餘排隊位置保留給受邀者
+MAX_WAITING_PUBLIC = _up["max_waiting_public"]  # the remaining queue slots are kept for invited users
 MAX_BYTES = 5 * 1024 * 1024
 
 _user_budget = Limiter(**_up["user_budget"])
-# 訪客與自行註冊者共用，陌生人用完也不影響受邀者
+# Shared by guests and self-registered accounts, so strangers using it up never affects invited users
 _public_budget = Limiter(**_up["public_budget"])
-_net_lock = threading.Lock()                 # 持有者才能對外請求，並保護下列 _net
+_net_lock = threading.Lock()                 # only the holder may make upstream requests; also guards _net below
 _net = {"last": 0.0, "day": "", "count": 0, "fails": 0, "blocked_until": 0.0}
 _wait_lock = threading.Lock()
 _waiting = Counter()
 
 
-# key：計算額度的對象（帳號或 IP）；public：是否屬於訪客／自行註冊者
+# key: what the budget is counted against (account or IP); public: guest or self-registered
 Who = namedtuple("Who", "key public")
 
 
 class FetchError(Exception):
-    """code 對應 static/i18n.js 的 e_<code>，由前端翻譯；params 是訊息中的參數。"""
+    """code maps to e_<code> in static/i18n.js, translated by the browser; params fill in the message."""
 
     def __init__(self, code, status=502, retry_after=None, **params):
         super().__init__(code)
@@ -77,12 +77,12 @@ def clean_cache():
 
 
 def _trip(seconds):
-    """暫停所有對外請求，連續失敗時加倍，最長 1 小時。"""
+    """Pause all upstream requests; doubles on repeated failures, up to 1 hour."""
     _net["blocked_until"] = time.time() + min(3600, seconds)
 
 
 def _download(path):
-    """實際對外請求；須持有 _net_lock。頁面不存在時回傳 None。"""
+    """Make the actual upstream request; the caller must hold _net_lock. Returns None if the page does not exist."""
     time.sleep(max(0, _net["last"] + MIN_INTERVAL - time.time()))
     _net["count"] += 1
     try:
@@ -96,7 +96,7 @@ def _download(path):
             _net["fails"] = 0
             return None
         _net["fails"] += 1
-        if e.code in (403, 429, 503):  # 對方明確要求放慢
+        if e.code in (403, 429, 503):  # the site is explicitly asking us to slow down
             after = e.headers.get("Retry-After", "")
             _trip(max(60 * 2 ** min(_net["fails"], 6), int(after) if after.isdigit() else 0))
         elif _net["fails"] >= 3:
@@ -120,7 +120,7 @@ def _check_open():
 
 
 def fetch(path, who, force=False, ttl=CACHE_TTL, force_age=FORCE_MIN_AGE):
-    """回傳 (html, 抓取時間, 是否為無法更新而沿用的舊資料)。who 是 Who，用來計算額度。"""
+    """Return (html, fetched_at, stale), where stale means old data served because a refresh failed. who is a Who, used for budgets."""
     cache = CACHE_DIR / (hashlib.sha256(path.encode()).hexdigest() + ".json")
 
     def cached():
@@ -130,7 +130,7 @@ def fetch(path, who, force=False, ttl=CACHE_TTL, force_age=FORCE_MIN_AGE):
             return None
 
     def fresh(hit):
-        # 「不存在」只記住 10 分鐘，對方新增頁面後很快就能查到
+        # Remember "not found" for only 10 minutes, so a newly created page shows up soon
         return hit and time.time() - hit["at"] < (force_age if force else FORCE_MIN_AGE if hit["body"] is None else ttl)
 
     def result(hit, stale=False):
@@ -151,7 +151,7 @@ def fetch(path, who, force=False, ttl=CACHE_TTL, force_age=FORCE_MIN_AGE):
             _waiting[who] += 1
         try:
             with _net_lock:
-                hit = cached()  # 排隊期間可能已有別人抓好同一頁
+                hit = cached()  # someone else may have fetched the same page while we waited
                 if fresh(hit):
                     return result(hit)
                 _check_open()
@@ -198,7 +198,7 @@ def parse_events(page):
         return []
     events = []
     for block in re.split(r'<li class="clearfix[^"]*">', page[start:])[1:]:
-        # 最後一筆後面還接著頁尾，截在參加人數之後
+        # The last item is followed by the page footer; cut it off after the attendee count
         block = re.split(r'<div class="(?:pagination|gb_ad)', block)[0]
         date = re.search(r'<p class="day\d*">\s*(\d{4}-\d{2}-\d{2})', block)
         title = re.search(r'<h4><a href="/events/(\d+)">(.*?)</a>', block, re.S)
@@ -224,7 +224,7 @@ def parse_events(page):
 
 
 def _upcoming(path, who, force):
-    """列表由新到舊排列，所以翻到出現過去的活動為止。"""
+    """Lists run newest first, so page until past events appear."""
     today, found, oldest, stale = today_jst(), {}, time.time(), False
     for page_no in range(1, MAX_PAGES + 1):
         page, at, is_stale = fetch(f"{path}?limit=100&page={page_no}", who, force)
@@ -242,10 +242,10 @@ def _upcoming(path, who, force):
 
 
 def user_history(user, who, actor_ids):
-    """已參加（今天以前）的活動，由新到舊；出演者只留指定的藝人，讓回應保持精簡。"""
+    """Attended events (before today), newest first; performers are trimmed to the given artists to keep the response small."""
     today, seen, oldest, stale, truncated = today_jst(), {}, time.time(), False, False
     for page_no in range(1, HISTORY_PAGES + 1):
-        # 第 1 頁與「我的活動」共用快取
+        # Page 1 shares its cache with "My events"
         page, at, is_stale = fetch(f"/users/{user}/events?limit=100&page={page_no}", who,
                                    ttl=CACHE_TTL if page_no == 1 else HISTORY_TTL)
         oldest, stale = min(oldest, at), stale or is_stale
@@ -254,7 +254,7 @@ def user_history(user, who, actor_ids):
             raise FetchError("page_format")
         for e in events:
             if e["date"] < today:
-                seen[e["id"]] = e  # 快取時間不同的分頁可能重複，以 id 去重
+                seen[e["id"]] = e  # pages cached at different times may overlap; dedupe by id
         if not events or "<li class=next>" not in page:
             break
     else:
@@ -271,12 +271,12 @@ def user_events(user, who, force=False):
 
 
 def actor_events(actor_id, who, force=False):
-    # 網址中的名稱只是裝飾，Eventernote 以數字 ID 辨識
+    # The name in the URL is cosmetic; Eventernote identifies actors by numeric ID
     return _upcoming(f"/actors/_/{actor_id}/events", who, force)
 
 
 def user_favorites(user, who, force=False):
-    # お気に入り常被修改而且只有一頁，快取 1 分鐘；按「重新整理」時只合併 15 秒內的連點
+    # Favorites change often and fit on one page: cache for 1 minute, and on Refresh only merge clicks within 15 seconds
     page, _, _ = fetch(f"/users/{user}", who, force, ttl=FAVORITES_TTL, force_age=FAVORITES_FORCE_AGE)
     section = re.search(r"お気に入り声優/アーティスト</h2>(.*?)</ul>", page, re.S)
     return parse_actors(section[1]) if section else []

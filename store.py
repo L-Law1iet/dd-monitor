@@ -1,4 +1,4 @@
-"""帳號、登入狀態、邀請與關注清單（SQLite）。"""
+"""Accounts, sessions, invites and follow lists (SQLite)."""
 import hashlib
 import hmac
 import json
@@ -13,10 +13,10 @@ from settings import C
 
 DATA = Path(__file__).parent / "data"
 DB = DATA / "dd.sqlite3"
-SESSION_AGE = 400 * 86400  # 瀏覽器允許的上限；每次開網頁都會重新起算
+SESSION_AGE = 400 * 86400  # the most browsers allow; restarts on every visit
 INVITE_AGE = 7 * 86400
-GUEST_AGE = C["accounts"]["guest_days"] * 86400  # 訪客這麼久沒開網頁就刪除
-_scrypt_slots = threading.Semaphore(2)  # 每次約 16 MB，避免大量登入吃光記憶體
+GUEST_AGE = C["accounts"]["guest_days"] * 86400  # guests unseen this long are deleted
+_scrypt_slots = threading.Semaphore(2)  # about 16 MB each; stops a login burst from using up memory
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS users(
 CREATE TABLE IF NOT EXISTS follows(
   user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
   actor_id INTEGER NOT NULL, name TEXT NOT NULL,
-  -- manual：在本站手動關注；en：來自 Eventernote お気に入り；hidden：お気に入り但在本站取消關注
+  -- manual: followed here; en: from Eventernote favorites; hidden: a favorite unfollowed here
   state TEXT NOT NULL DEFAULT 'manual', PRIMARY KEY(user_id, actor_id));
 CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, expires REAL NOT NULL);
@@ -40,7 +40,7 @@ def db():
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys=ON")
     try:
-        with con:  # 正常結束時 commit，例外時 rollback
+        with con:  # commit on success, roll back on exception
             yield con
     finally:
         con.close()
@@ -61,21 +61,21 @@ _DUMMY = _hash_pw(secrets.token_hex())
 
 
 def _migrate(c):
-    """替舊資料庫補上欄位。訪客功能之前的帳號都是管理員或受邀者。"""
+    """Add missing columns to older databases. Accounts from before guest mode are all admins or invited users."""
     have = {r["name"] for r in c.execute("PRAGMA table_info(users)")}
     if "guest" not in have:
         c.execute("ALTER TABLE users ADD COLUMN guest INTEGER NOT NULL DEFAULT 0")
         c.execute("ALTER TABLE users ADD COLUMN invited INTEGER NOT NULL DEFAULT 0")
         c.execute("ALTER TABLE users ADD COLUMN seen REAL NOT NULL DEFAULT 0")
         c.execute("UPDATE users SET invited=1")
-    # 同步功能之前的清單幾乎都是從お気に入り匯入，當成 en 才能反映之後的移除
+    # Lists from before sync were almost all imported from favorites; mark them en so later removals apply
     if "state" not in {r["name"] for r in c.execute("PRAGMA table_info(follows)")}:
         c.execute("ALTER TABLE follows ADD COLUMN state TEXT NOT NULL DEFAULT 'manual'")
         c.execute("UPDATE follows SET state='en'")
 
 
 def init():
-    """建立資料表；第一次啟動時把單人版的 config.json 匯入管理員帳號。"""
+    """Create tables; on first start, import the single-user config.json into an admin account."""
     DATA.mkdir(parents=True, exist_ok=True)
     with db() as c:
         c.executescript(SCHEMA)
@@ -99,14 +99,14 @@ def clean():
 
 
 def new_guest(en_user):
-    """訪客也是一筆使用者資料，只是沒有密碼；註冊時就地升級，清單不用搬移。"""
+    """A guest is a user row without a password; registering upgrades it in place, so the list stays put."""
     with db() as c:
         return c.execute("INSERT INTO users(name,guest,seen,en_user) VALUES(?,1,?,?)",
                          ("guest-" + secrets.token_hex(8), time.time(), en_user)).lastrowid
 
 
 def register(uid, name, password):
-    """把訪客升級為帳號；名稱重複時拋出 IntegrityError。"""
+    """Upgrade a guest to an account; raises IntegrityError if the name is taken."""
     pw = _hash_pw(password)
     with db() as c:
         return c.execute("UPDATE users SET name=?,pw=?,guest=0 WHERE id=? AND guest=1", (name, pw, uid)).rowcount == 1
@@ -115,7 +115,7 @@ def register(uid, name, password):
 def login(name, password):
     with db() as c:
         row = c.execute("SELECT id,pw FROM users WHERE name=?", (name,)).fetchone()
-    stored = (row and row["pw"]) or _DUMMY  # 帳號不存在也花一樣的時間
+    stored = (row and row["pw"]) or _DUMMY  # take the same time even if the account does not exist
     ok = hmac.compare_digest(_hash_pw(password, bytes.fromhex(stored.split(":")[0])), stored)
     return row["id"] if ok and row and row["pw"] else None
 
@@ -147,7 +147,7 @@ def end_session(token):
 
 
 def new_invite(user_id=None):
-    """user_id 為 None 是邀請新朋友，否則是替該帳號重設密碼。"""
+    """user_id None invites a new friend; otherwise it resets that account's password."""
     token = secrets.token_urlsafe(24)
     with db() as c:
         c.execute("INSERT INTO invites VALUES(?,?,?)", (_digest(token), user_id, time.time() + INVITE_AGE))
@@ -155,7 +155,7 @@ def new_invite(user_id=None):
 
 
 def invite_info(token):
-    """回傳 None（無效）或 {'name': 重設對象，新帳號則為 None}。"""
+    """Return None (invalid) or {'name': the account being reset, or None for a new account}."""
     with db() as c:
         row = c.execute("SELECT u.name FROM invites i LEFT JOIN users u ON u.id=i.user_id WHERE i.token=? AND i.expires>?",
                         (_digest(token), time.time())).fetchone()
@@ -163,9 +163,9 @@ def invite_info(token):
 
 
 def use_invite(token, name, password, guest_id=None):
-    """guest_id 是目前瀏覽器的訪客身分，建立帳號時會沿用其清單。
+    """guest_id is this browser's guest identity; the new account keeps its list.
 
-    回傳使用者 id；邀請無效回傳 None；名稱重複拋出 IntegrityError，且邀請不會被消耗。"""
+    Returns the user id, or None if the invite is invalid. Raises IntegrityError if the name is taken, without using up the invite."""
     if not invite_info(token):
         return None
     pw = _hash_pw(password)
@@ -215,7 +215,7 @@ def follows(uid):
 
 
 def follow(uid, actor, limit):
-    """手動關注；之前取消過的お気に入り會恢復成 en。超過上限回傳 False。"""
+    """Follow manually; a previously unfollowed favorite goes back to en. Returns False if over the limit."""
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         if c.execute("UPDATE follows SET state='en' WHERE user_id=? AND actor_id=? AND state='hidden'",
@@ -229,21 +229,21 @@ def follow(uid, actor, limit):
 
 
 def remove_follow(uid, actor_id):
-    """お気に入り改為隱藏，下次同步才不會又加回來。"""
+    """Hide a favorite so the next sync does not add it back."""
     with db() as c:
         c.execute("UPDATE follows SET state='hidden' WHERE user_id=? AND actor_id=? AND state='en'", (uid, actor_id))
         c.execute("DELETE FROM follows WHERE user_id=? AND actor_id=? AND state='manual'", (uid, actor_id))
 
 
 def sync_favorites(uid, favorites, limit):
-    """讓關注清單跟上 Eventernote お気に入り，手動關注的不動。回傳因上限而沒加入的人數。"""
+    """Bring the follow list in line with Eventernote favorites, leaving manual follows alone. Returns how many were skipped because of the limit."""
     fav = {a["id"]: a for a in favorites}
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         rows = {r["actor_id"]: r["state"] for r in c.execute("SELECT actor_id,state FROM follows WHERE user_id=?", (uid,))}
         gone = [a for a, s in rows.items() if s != "manual" and a not in fav]
         c.executemany("DELETE FROM follows WHERE user_id=? AND actor_id=?", [(uid, a) for a in gone])
-        # 名稱可能在 Eventernote 改過，一併更新
+        # Names may have changed on Eventernote; update them too
         c.executemany("UPDATE follows SET name=?, state=CASE state WHEN 'hidden' THEN 'hidden' ELSE 'en' END "
                       "WHERE user_id=? AND actor_id=?", [(fav[a]["name"], uid, a) for a in rows if a in fav])
         new = [a for a in favorites if a["id"] not in rows]

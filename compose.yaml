@@ -6,11 +6,11 @@ services:
     restart: unless-stopped
     init: true
     ports:
-      - "127.0.0.1:8070:8070"   # 只開給本機，由 Tailscale Funnel 轉送對外
+      - "127.0.0.1:8070:8070"   # localhost only; Tailscale Funnel forwards public traffic
     environment:
-      DD_PUBLIC_URL: ${DD_PUBLIC_URL:-https://your-machine.your-tailnet.ts.net:8443}   # 在 .env 設定
+      DD_PUBLIC_URL: ${DD_PUBLIC_URL:-https://your-machine.your-tailnet.ts.net:8443}   # set in .env
     volumes:
-      - ./data:/app/data        # 帳號、關注清單與快取
+      - ./data:/app/data        # accounts, follow lists and cache
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

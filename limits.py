@@ -1,10 +1,10 @@
-"""記憶體內的流量限制（token bucket）。重啟後歸零。"""
+"""In-memory rate limiting (token bucket). Resets on restart."""
 import threading
 import time
 
 
 class Limiter:
-    """每個 key 最多連續 burst 次，之後每 every 秒補回 1 次。"""
+    """Each key gets up to burst requests in a row, then 1 more every `every` seconds."""
 
     def __init__(self, burst, every):
         self.burst, self.every = burst, every
@@ -12,10 +12,10 @@ class Limiter:
         self._lock = threading.Lock()
 
     def take(self, key):
-        """成功回傳 0，否則回傳還要等幾秒。"""
+        """Return 0 on success, otherwise the number of seconds to wait."""
         now = time.monotonic()
         with self._lock:
-            if len(self._buckets) > 10000:  # 已補滿的 bucket 等同不存在
+            if len(self._buckets) > 10000:  # a full bucket is the same as no bucket
                 full = self.burst * self.every
                 self._buckets = {k: v for k, v in self._buckets.items() if now - v[1] < full}
             tokens, at = self._buckets.get(key, (self.burst, now))

@@ -44,7 +44,7 @@ p{margin:0;color:var(--warn);min-height:1.5em}
 <script>
 const $ = id => document.getElementById(id);
 applyI18n();
-// 邀請碼放在 # 之後，不會隨網址送到伺服器或留在紀錄裡
+// The invite token sits after #, so it is never sent to the server or written to logs
 const token = location.pathname === '/join' ? location.hash.slice(1) : '';
 async function post(path, body) {
   let r;

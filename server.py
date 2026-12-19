@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""DD Monitor 伺服器。
+"""DD Monitor server.
 
-  python server.py              啟動
-  python server.py link 名稱    產生該帳號的設定密碼連結
+  python server.py              start the server
+  python server.py link NAME    print a set-password link for that account
 
-環境變數：DD_HOST（預設 127.0.0.1）、DD_PORT（預設 8070）、DD_PUBLIC_URL（連結用的對外網址）
+Environment: DD_HOST (default 127.0.0.1), DD_PORT (default 8070), DD_PUBLIC_URL (public URL used in links)
 """
 import ipaddress
 import json
@@ -32,7 +32,7 @@ PORT = int(os.environ.get("DD_PORT", "8070"))
 PUBLIC_URL = os.environ.get("DD_PUBLIC_URL", f"http://127.0.0.1:{PORT}").rstrip("/")
 COOKIE = "dd_session"
 MAX_BODY = 16 * 1024
-# 數值說明見 config.default.toml
+# See config.default.toml for what each value means
 _req, _acc = C["requests"], C["accounts"]
 MAX_CONNECTIONS = _req["max_connections"]
 MAX_INVITED = _acc["max_invited"]
@@ -49,7 +49,7 @@ guest_all_limit = Limiter(**_req["guest_create_total"])
 
 
 def parse_en_user(raw):
-    """接受 Eventernote 使用者 ID 或整段個人頁網址。"""
+    """Accept an Eventernote user ID or a full profile URL."""
     raw = str(raw).strip()
     m = re.search(r"/users/([^/?#]+)", raw)
     user = m[1] if m else raw.lstrip("@")
@@ -80,7 +80,7 @@ class Server(ThreadingHTTPServer):
 
     def process_request(self, request, client_address):
         if not self.slots.acquire(blocking=False):
-            return self.shutdown_request(request)  # 滿載時直接斷線，不再開執行緒
+            return self.shutdown_request(request)  # when full, drop the connection instead of starting a thread
         try:
             super().process_request(request, client_address)
         except BaseException:
@@ -95,15 +95,15 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    timeout = 30  # 中斷遲遲不送資料的連線
+    timeout = 30  # drop connections that stall
 
     def log_message(self, *args):
         pass
 
-    # ---- 共用 ----
+    # ---- helpers ----
 
     def client_ip(self):
-        # 容器只開給本機，此標頭由 Tailscale 填入真實來源
+        # The container listens only on localhost; Tailscale sets this header to the real client
         raw = self.headers.get("X-Forwarded-For", "").split(",")[-1].strip() or self.client_address[0]
         try:
             ip = ipaddress.ip_address(raw)
@@ -143,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply((STATIC / name).read_bytes(), ctype="text/html; charset=utf-8", cookie=cookie)
 
     def read_json(self):
-        # 要求 JSON 可讓跨站表單無法直接送出
+        # Requiring JSON stops cross-site forms from posting directly
         if self.headers.get("Content-Type") != "application/json":
             raise en.FetchError("bad_request", 400)
         size = int(self.headers.get("Content-Length", 0))
@@ -177,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
         return user
 
     def who(self, user=None):
-        # 訪客可以無限重建，所以額度跟著 IP 而不是帳號
+        # Guests can be recreated at will, so their budget follows the IP, not the account
         if not user or user["guest"]:
             return en.Who("ip:" + self.client_ip(), True)
         return en.Who(user["id"], not user["invited"])
@@ -186,7 +186,7 @@ class Handler(BaseHTTPRequestHandler):
         return {"name": user["name"], "guest": bool(user["guest"]), "admin": bool(user["admin"]), "user": user["en_user"],
                 "actors": store.follows(user["id"]), "today": en.today_jst(), **extra}
 
-    # ---- 路由 ----
+    # ---- routes ----
 
     def do_GET(self):
         if self.path == "/healthz":
@@ -256,13 +256,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/logout":
             store.end_session(self.token())
             if user["guest"]:
-                store.delete_user(uid)  # 沒有密碼，登出後就再也進不來
+                store.delete_user(uid)  # no password, so it can never be used again after logout
             return self.reply({"ok": True}, cookie=self.cookie("", 0))
         if self.path == "/api/register":
             return self.register(user, body)
         if self.path == "/api/user":
             name = parse_en_user(body["user"])
-            favorites = en.user_favorites(name, self.who(user), force=True)  # 使用者不存在時在此回報 404
+            favorites = en.user_favorites(name, self.who(user), force=True)  # reports 404 here if the user does not exist
             store.set_en_user(uid, name)
             user["en_user"] = name
             return self.reply(self.config(user, skipped=store.sync_favorites(uid, favorites, MAX_FOLLOWS)))
@@ -298,7 +298,7 @@ class Handler(BaseHTTPRequestHandler):
         check(guest_all_limit.take("all"), "guests_busy")
         if store.counts()["guests"] >= MAX_GUESTS:
             raise en.FetchError("guests_full", 503)
-        favorites = en.user_favorites(name, self.who())  # 使用者不存在時在此回報 404
+        favorites = en.user_favorites(name, self.who())  # reports 404 here if the user does not exist
         uid = store.new_guest(name)
         store.sync_favorites(uid, favorites, MAX_FOLLOWS)
         self.reply({"ok": True}, cookie=self.cookie(store.new_session(uid)))

@@ -1,9 +1,9 @@
-// 介面翻譯。每一項依序為 [繁體中文, 日本語, English]。
-// {x} 代入參數；{n|event|events} 依單複數選字。
+// UI strings. Each entry is [Traditional Chinese, Japanese, English].
+// {x} inserts a parameter; {n|event|events} picks singular or plural.
 const LANGS = ['zh-Hant', 'ja', 'en'];
 const LOCALES = ['zh-TW', 'ja-JP', 'en-US'];
 const TEXT = {
-  // 共用
+  // Shared
   name: ['名稱', 'ユーザー名', 'Username'],
   password: ['密碼', 'パスワード', 'Password'],
   passwordHint: ['密碼，至少 8 個字元', 'パスワード（8文字以上）', 'Password, 8+ characters'],
@@ -12,7 +12,7 @@ const TEXT = {
   serverDown: ['伺服器暫時無法使用', 'サーバーが一時的に利用できません', 'The server is temporarily unavailable.'],
   unknownError: ['發生錯誤（{code}）', 'エラーが発生しました（{code}）', 'Something went wrong ({code}).'],
 
-  // 進站與登入
+  // Start and login
   enLabel: ['Eventernote ID 或個人頁網址', 'Eventernote の ID またはプロフィール URL', 'Eventernote ID or profile URL'],
   start: ['開始使用', 'はじめる', 'Get started'],
   startHint: ['不用註冊。這台裝置會記住你的 ID，之後可以再建立帳號，與其他裝置同步。', '登録は不要です。ID はこの端末に記憶されます。あとからアカウントを作成すると、ほかの端末と同期できます。', 'No sign-up needed. This device will remember your ID, and you can create an account later to sync with other devices.'],
@@ -24,7 +24,7 @@ const TEXT = {
   newPassword: ['設定新密碼', '新しいパスワードを設定', 'Set a new password'],
   saveAndLogin: ['儲存並登入', '保存してログイン', 'Save and log in'],
 
-  // 主畫面
+  // Main page
   refresh: ['重新整理', '更新', 'Refresh'],
   settings: ['設定與關注', '設定・フォロー', 'Settings & follows'],
   guestNote: ['目前是訪客，清單只能在這台裝置使用，90 天沒開就會刪除。', 'ゲスト利用中です。リストはこの端末でのみ使え、90日間アクセスがないと削除されます。', 'You’re a guest. Your list only works on this device and is deleted after 90 days without a visit.'],
@@ -70,7 +70,7 @@ const TEXT = {
   historyNone: ['這段期間沒有參加關注藝人的活動。', 'この期間、フォロー中の出演者のイベントには参加していません。', 'No events by artists you follow in this period.'],
   historyNote: ['列出在 Eventernote 登記參加且日期已過的活動，最多延遲一天更新。', 'Eventernote で参加登録した過去のイベントです。反映は最大1日遅れます。', 'Past events you registered for on Eventernote. Updates may take up to a day.'],
 
-  // 設定視窗
+  // Settings dialog
   close: ['關閉', '閉じる', 'Close'],
   registerIntro: ['建立帳號，保留目前的清單並與其他裝置同步', 'アカウントを作成すると、今のリストを残したままほかの端末と同期できます', 'Create an account to keep this list and sync it with other devices'],
   create: ['建立', '作成', 'Create'],
@@ -92,7 +92,7 @@ const TEXT = {
   logout: ['登出', 'ログアウト', 'Log out'],
   confirmGuestLogout: ['訪客登出後，這份清單會被刪除。確定登出？', 'ゲストがログアウトすると、このリストは削除されます。ログアウトしますか？', 'Logging out as a guest deletes this list. Log out?'],
 
-  // 管理
+  // Admin
   accounts: ['帳號', 'アカウント', 'Accounts'],
   invite: ['產生邀請連結', '招待リンクを作成', 'Create invite link'],
   link: ['連結', 'リンク', 'Link'],
@@ -108,7 +108,7 @@ const TEXT = {
   stats: ['今日向 Eventernote 查詢 {today}／{dailyMax} 次，排隊 {waiting}，訪客 {guests} 人', '本日の Eventernote への問い合わせ {today}／{dailyMax}回、待機 {waiting}件、ゲスト {guests}人', 'Eventernote requests today: {today} of {dailyMax}. Waiting: {waiting}. Guests: {guests}.'],
   paused: ['，暫停中，{pausedFor} 秒後恢復', '、一時停止中（{pausedFor}秒後に再開）', ' Paused, resuming in {pausedFor} s.'],
 
-  // 伺服器錯誤代碼
+  // Server error codes
   e_upstream_error: ['Eventernote 回應錯誤（HTTP {http}）', 'Eventernote がエラーを返しました（HTTP {http}）', 'Eventernote returned an error (HTTP {http}).'],
   e_upstream_down: ['無法連線到 Eventernote', 'Eventernote に接続できません', 'Can’t connect to Eventernote.'],
   e_upstream_paused: ['Eventernote 目前忙碌，已暫停查詢，請稍後再試', 'Eventernote が混み合っているため、取得を一時停止しています。しばらくしてからお試しください', 'Eventernote is busy, so requests are paused. Please try again later.'],
@@ -142,7 +142,7 @@ const TEXT = {
   e_not_found: ['找不到這個頁面', 'ページが見つかりません', 'Not found.'],
 };
 
-// 手動選過的語言優先，其次是瀏覽器偏好；都不支援時用英文
+// A language picked by hand wins, then the browser's preference; English if neither is supported
 const LANG = (() => {
   let saved = null;
   try { saved = localStorage.getItem('lang'); } catch {}
@@ -160,16 +160,16 @@ function t(key, params = {}) {
   return TEXT[key][LANG].replace(/\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g, (_, k, one, many) =>
     one === undefined ? params[k] : `${params[k]} ${params[k] === 1 ? one : many}`);
 }
-// 伺服器回應 {error: 代碼, params} → 目前語言的訊息
+// Server reply {error: code, params} -> message in the current language
 const errorText = d => TEXT['e_' + d.error] ? t('e_' + d.error, d.params) : d.error ? t('unknownError', {code: d.error}) : t('serverDown');
 
-// 填入 data-t（文字）、data-t-ph（placeholder）、data-t-aria（aria-label），並建立語言選單
+// Fill in data-t (text), data-t-ph (placeholder) and data-t-aria (aria-label), and build the language menu
 function applyI18n() {
   for (const n of document.querySelectorAll('[data-t]')) n.textContent = t(n.dataset.t, n.dataset);
   for (const n of document.querySelectorAll('[data-t-ph]')) n.placeholder = t(n.dataset.tPh);
   for (const n of document.querySelectorAll('[data-t-aria]')) n.setAttribute('aria-label', t(n.dataset.tAria));
   const s = document.getElementById('lang');
-  // 地球圖示讓看不懂目前語言的人也找得到切換處
+  // The globe icon helps people who can't read the current language find the switcher
   s.insertAdjacentHTML('beforebegin', '<svg class="globe" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>');
   s.append(...['繁體中文', '日本語', 'English'].map((name, i) => new Option(name, LANGS[i], false, i === LANG)));
   s.onchange = () => { try { localStorage.setItem('lang', s.value); } catch {} location.reload(); };

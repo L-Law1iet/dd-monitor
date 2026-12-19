@@ -127,7 +127,7 @@ $('historyPeriod').dataset.desc = '1';
 const SITE = 'https://www.eventernote.com';
 let cfg = {user: '', actors: [], today: ''}, history = null, historyErr = '', mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
 
-// 一律用 textContent 建立節點，外部文字不會被當成 HTML
+// Always build nodes with textContent so outside text is never parsed as HTML
 function el(tag, props = {}, ...kids) {
   const n = Object.assign(document.createElement(tag), props);
   n.append(...kids.filter(k => k != null && k !== '' && k !== false));
@@ -137,12 +137,12 @@ async function api(path, body) {
   const opt = body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {};
   let r;
   try { r = await fetch('/api/' + path, opt); } catch { throw Error(t('offline')); }
-  if (r.status === 401) { location.reload(); return new Promise(() => {}); }  // 登入失效時回到登入頁
+  if (r.status === 401) { location.reload(); return new Promise(() => {}); }  // session expired: back to the login page
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(Error(errorText(d)), {retryAfter: d.retryAfter});
   return d;
 }
-// 伺服器要求稍候時自動重試，只用在背景載入
+// Retry automatically when the server asks us to wait; only for background loads
 async function patient(path, alive, body) {
   for (let i = 0; ; i++) {
     try { return await api(path, body); } catch (e) {
@@ -186,7 +186,7 @@ function timeline(box, events, tagsOf) {
 }
 const note = (box, text, cls = 'mute') => box.replaceChildren(el('p', {className: cls, textContent: text}));
 
-// 分頁：網址 #mine / #feed / #history，可用上一頁切回
+// Tabs: #mine / #feed / #history in the URL, so Back works
 const PAGES = ['mine', 'feed', 'history'];
 function showPage() {
   const cur = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'mine';
@@ -194,14 +194,14 @@ function showPage() {
 }
 addEventListener('hashchange', showPage);
 
-// 期間選單：全部，以及資料裡出現的年份與月份
+// Period menus: All, plus the years and months found in the data
 const inPeriod = (v, d) => v === 'all' || d.startsWith(v.slice(1));
 function periodMenu(ys, dates) {
   const ms = $(ys.id + 'M'), def = ys.dataset.default;
   const y = ys.value || (def === 'all' ? 'all' : def.slice(1)), m = ms.value;
-  const sort = a => ys.dataset.desc ? a.sort().reverse() : a.sort();  // 參加紀錄由新到舊
+  const sort = a => ys.dataset.desc ? a.sort().reverse() : a.sort();  // attended events run newest first
   const months = new Set(dates.map(d => d.slice(0, 7)));
-  if (m) months.add(m);  // 資料還沒載完時保留目前的選擇
+  if (m) months.add(m);  // keep the current choice while data is still loading
   const years = new Set([...months].map(x => x.slice(0, 4)));
   if (y !== 'all') years.add(y);
   const yl = sort([...years]);
@@ -210,7 +210,7 @@ function periodMenu(ys, dates) {
     ys.replaceChildren(new Option(t('all'), 'all'), ...yl.map(v => new Option(fmt(v + '-01-01', {year: 'numeric'}), v)));
     ys.value = y;
   }
-  // 選了年份才出現月份選單
+  // the month menu appears only once a year is picked
   ms.hidden = y === 'all';
   const ml = sort([...months].filter(x => x.startsWith(y + '-')));
   if (ms.dataset.key !== y + ml.join()) {
@@ -225,7 +225,7 @@ function render() {
   const names = new Map(cfg.actors.map(a => [a.id, a.name]));
   $('guestBar').hidden = $('reg').hidden = !cfg.guest;
   $('who').textContent = cfg.guest ? t('guest') : t('loggedInAs', cfg);
-  // 我的活動
+  // My events
   const mp = periodMenu($('minePeriod'), mine?.events.map(e => e.date) || []);
   const mineShown = (mine?.events || []).filter(e => inPeriod(mp, e.date));
   $('mineInfo').textContent = mine ? t('eventCount', {n: mineShown.length}) : '';
@@ -237,7 +237,7 @@ function render() {
   else if (!mineShown.length) note($('mine'), t('noMatch'));
   else timeline($('mine'), mineShown, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: a.name})));
 
-  // 關注藝人：合併同一場活動
+  // Followed artists: merge duplicate events
   const merged = new Map();
   for (const a of cfg.actors) for (const e of feeds[a.id]?.events || []) {
     if (!merged.has(e.id)) merged.set(e.id, {...e, by: []});
@@ -279,7 +279,7 @@ function render() {
 function renderHistory() {
   $('historyInfo').textContent = '';
   const sel = $('historyPeriod');
-  if (cfg.today && !sel.dataset.default) sel.dataset.default = 'y' + cfg.today.slice(0, 4);  // 預設今年
+  if (cfg.today && !sel.dataset.default) sel.dataset.default = 'y' + cfg.today.slice(0, 4);  // default to this year
   const msg = !cfg.user ? t('needId') : historyErr || (!history && t('loading'));
   sel.parentNode.hidden = !!msg; $('historyBody').hidden = !!msg;
   if (msg) return note($('historyMsg'), msg, historyErr ? 'err' : 'mute');
@@ -308,7 +308,7 @@ async function load(force = false, sync = true) {
   if (force) { feeds = {}; mine = null; }
   errors = {}; mineErr = '';
   render();
-  // 先跟上 Eventernote お気に入り的變動；失敗就沿用目前的清單
+  // Catch up with Eventernote favorites first; on failure keep the current list
   if (sync && cfg.user) {
     try { const c = await patient('sync', () => me === run, {force}); if (me !== run) return; await setCfg(c); render(); } catch {}
   }
@@ -321,7 +321,7 @@ async function load(force = false, sync = true) {
   });
   const worker = async () => { while (jobs.length && me === run) { await jobs.shift()(); if (me === run) render(); } };
   await Promise.all([worker(), worker(), worker()]);
-  // 統計放在最後載入，不拖慢上方的活動列表
+  // Load attended events last so they don't slow down the event lists
   history = null; historyErr = ''; renderHistory();
   if (!cfg.user || me !== run) return;
   try { const d = await patient('history', () => me === run); if (me === run) history = d; } catch (e) { if (me === run) historyErr = e.message; }
@@ -347,7 +347,7 @@ $('close').onclick = () => $('dlg').close();
 $('refresh').onclick = async () => { try { cfg = await api('config'); load(true); } catch (e) { $('status').textContent = e.message; } };
 $('filter').oninput = $('minePeriodM').onchange = $('feedPeriodM').onchange = render;
 $('historyPeriodM').onchange = renderHistory;
-// 換年份時月份回到「全年」
+// Changing the year resets the month to "Whole year"
 for (const [id, fn] of [['minePeriod', render], ['feedPeriod', render], ['historyPeriod', renderHistory]])
   $(id).onchange = () => { $(id + 'M').value = ''; fn(); };
 $('userForm').onsubmit = ev => {
