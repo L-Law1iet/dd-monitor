@@ -28,13 +28,13 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .meta{display:flex;flex-wrap:wrap;gap:2px 12px}.meta span{display:inline-flex;align-items:center;gap:4px}
 .tag .ic{vertical-align:-.15em;margin-right:3px}
 .tabs a span[data-icon]{display:inline-flex;align-items:center;gap:6px}
-.ticket{display:flex;align-items:center;gap:5px}
+.ticket{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}.ticket span{display:inline-flex;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere}
 .tbtn{display:inline-flex;align-items:center;gap:4px}
 .search{padding-left:32px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='%235f6b78' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 9px center}
 .ticket{font-size:13.5px;margin-top:4px;color:var(--acc)}
 .tbtn{font-size:12.5px;padding:1px 9px;margin:6px 0 0;border-radius:20px;color:var(--mute)}
 .tform{display:grid;gap:10px;margin-top:12px}.tform label{display:grid;gap:3px;font-size:13.5px;color:var(--mute)}
-.tform .pr{display:flex;gap:8px}.tform .pr input{flex:1;min-width:0}.tform textarea{resize:vertical;min-height:70px}
+.tform .pr{display:flex;gap:8px}.tform .pr .grow{flex:1;min-width:0}.tform .sh .ic{color:var(--acc)}.tform textarea{resize:vertical;min-height:70px}
 .tform .acts{display:flex;gap:8px;justify-content:flex-end}.tform .acts .del{margin-right:auto;color:var(--warn)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:900px;margin:auto;padding:20px 16px 60px}
@@ -193,10 +193,12 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
   <div class="row" style="border:0"><h2 id="tT" class="sh" style="flex:1" data-t="ticketTitle" data-icon="ticket"></h2></div>
   <div class="mute" id="tEvent"></div>
   <form class="tform" id="tForm">
-    <label><span data-t="seat"></span><input id="tSeat" maxlength="60" autocomplete="off" data-t-ph="seatHint"></label>
-    <label><span data-t="price"></span><span class="pr"><input id="tPrice" type="number" min="0" max="100000000" step="any" inputmode="decimal">
-      <select id="tCur" data-t-aria="currency"></select></span></label>
-    <label><span data-t="memo"></span><textarea id="tMemo" maxlength="500" data-t-ph="memoHint"></textarea></label>
+    <label><span class="sh" data-t="seat" data-icon="seat"></span><input id="tSeat" maxlength="60" autocomplete="off" data-t-ph="seatHint"></label>
+    <div class="pr">
+      <label class="grow"><span class="sh" data-t="price" data-icon="cash"></span><input id="tPrice" type="number" min="0" max="100000000" step="any" inputmode="decimal" data-t-ph="priceHint"></label>
+      <label><span class="sh" data-t="currency" data-icon="exchange"></span><select id="tCur"></select></label>
+    </div>
+    <label><span class="sh" data-t="memo" data-icon="note"></span><textarea id="tMemo" maxlength="500" data-t-ph="memoHint"></textarea></label>
     <p class="err" id="tErr" role="alert"></p>
     <div class="acts"><button type="button" class="del" id="tDel" data-t="deleteTicket" data-icon="trash"></button><button type="button" id="tCancel" data-t="cancel"></button><button id="tSave" class="primary" data-t="save" data-icon="check"></button></div>
   </form>
@@ -245,8 +247,11 @@ const SYMBOLS = {JPY: '¥', TWD: 'NT$', USD: 'US$', KRW: '₩', HKD: 'HK$', CNY:
 const money = (v, c) => SYMBOLS[c] + v.toLocaleString(LOCALE, {maximumFractionDigits: ['JPY', 'KRW', 'TWD'].includes(c) ? 0 : 2});
 function ticketBits(e) {
   const tk = tickets[e.id];
-  const info = tk && [tk.seat && t('seatIs', {s: tk.seat}), tk.price != null && money(tk.price, tk.currency), tk.memo].filter(Boolean).join('・');
-  return [info && el('div', {className: 'ticket'}, icon('ticket', 15), info),
+  // Each recorded detail with its own icon, matching the ticket dialog
+  const parts = tk ? [tk.seat && el('span', {title: t('seat')}, icon('seat', 14), tk.seat),
+    tk.price != null && el('span', {title: t('price')}, icon('cash', 14), money(tk.price, tk.currency)),
+    tk.memo && el('span', {title: t('memo')}, icon('note', 14), tk.memo)].filter(Boolean) : [];
+  return [parts.length ? el('div', {className: 'ticket'}, ...parts) : null,
     el('button', {className: 'tbtn', onclick: () => openTicket(e)}, icon(tk ? 'pencil' : 'plus', 13), tk ? t('editTicket') : t('addTicket'))];
 }
 function card(e, tags, withTicket) {

@@ -132,6 +132,7 @@ const TEXT = {
   seatHint: ['例如 1 樓 A 列 12 號', '例：1階 A列 12番', 'e.g. Floor 1, Row A, Seat 12'],
   price: ['票價', 'チケット代', 'Price'],
   currency: ['幣別', '通貨', 'Currency'],
+  priceHint: ['例如 8800', '例：8800', 'e.g. 8800'],
   memo: ['備註', 'メモ', 'Notes'],
   memoHint: ['購票平台、同行者等', '購入先・同行者など', 'Where you bought it, who you went with…'],
   save: ['儲存', '保存', 'Save'],
@@ -139,7 +140,6 @@ const TEXT = {
   deleteTicket: ['刪除紀錄', '記録を削除', 'Delete'],
   addTicket: ['記錄票券', 'チケットを記録', 'Add ticket'],
   editTicket: ['編輯票券', 'チケットを編集', 'Edit ticket'],
-  seatIs: ['席位 {s}', '座席 {s}', 'Seat {s}'],
   ticketNeedAccount: ['登入帳號後才能記錄席位和票價，請先建立帳號或使用 Google 登入。', 'アカウントでログインすると座席やチケット代を記録できます。アカウントを作成するか、Google でログインしてください。', 'Log in with an account to record seats and prices. Create an account or sign in with Google.'],
 
   // Admin
