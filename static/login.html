@@ -19,7 +19,7 @@ form,form div{grid-template-columns:minmax(0,1fr)}
 form div{display:grid;gap:4px}
 input,button,select{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit}
 button{background:var(--acc);color:var(--on);border-color:var(--acc);cursor:pointer}button:disabled{opacity:.6}
-form[hidden]{display:none}.google{display:block;text-align:center;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;text-decoration:none}.google[hidden]{display:none}.google:hover{border-color:var(--acc)}.alt{background:none;color:var(--acc);border:0;padding:4px}.hint{font-size:13.5px;opacity:.75}
+form[hidden]{display:none}.google{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;text-decoration:none}.google[hidden]{display:none}.google:hover{border-color:var(--acc)}.alt{background:none;color:var(--acc);border:0;padding:4px}.hint{font-size:13.5px;opacity:.75}
 p{margin:0;color:var(--warn);min-height:1.5em}
 </style>
 </head>
@@ -30,7 +30,7 @@ p{margin:0;color:var(--warn);min-height:1.5em}
   <div><label for="en" data-t="enLabel"></label><input id="en" autocapitalize="none" autocomplete="off" spellcheck="false" required></div>
   <button id="start" data-t="start"></button>
   <div class="hint" data-t="startHint"></div>
-  <a class="google" href="/auth/google" hidden data-t="googleLogin"></a>
+  <a class="google gsi" href="/auth/google" hidden data-t="googleLogin"></a>
   <button type="button" class="alt" id="toLogin" data-t="toLogin"></button>
   <p id="gErr" role="alert"></p>
 </form>
@@ -39,7 +39,7 @@ p{margin:0;color:var(--warn);min-height:1.5em}
   <div id="nameBox"><label for="name" data-t="name"></label><input id="name" name="username" autocomplete="username" autocapitalize="none" maxlength="24" required></div>
   <div><label for="pw" data-t="password"></label><input id="pw" type="password" autocomplete="current-password" required></div>
   <button id="go" data-t="login"></button>
-  <a class="google" href="/auth/google" hidden data-t="googleLogin"></a>
+  <a class="google gsi" href="/auth/google" hidden data-t="googleLogin"></a>
   <button type="button" class="alt" id="toGuest" data-t="toGuest"></button>
   <p id="err" role="alert"></p>
 </form>

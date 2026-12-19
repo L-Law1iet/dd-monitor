@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Not
 a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
 button,input,select,textarea,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 11px}
 button,.btn{cursor:pointer}button:hover,.btn:hover{border-color:var(--acc);text-decoration:none}
-.btn{display:inline-block;white-space:nowrap}
+.btn{display:inline-block;white-space:nowrap}.gsi{display:inline-flex;align-items:center;gap:8px}
 .ticket{font-size:13.5px;margin-top:4px;color:var(--acc)}
 .tbtn{font-size:12.5px;padding:1px 9px;margin:6px 0 0;border-radius:20px;color:var(--mute)}
 .tform{display:grid;gap:10px;margin-top:12px}.tform label{display:grid;gap:3px;font-size:13.5px;color:var(--mute)}
@@ -104,11 +104,11 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
       <input id="regPw" type="password" required minlength="8" maxlength="128" autocomplete="new-password" data-t-ph="passwordHint" data-t-aria="password">
       <button data-t="create"></button>
     </form>
-    <div id="regGoogle" hidden><a class="btn" href="/auth/google" data-t="googleSignup"></a></div>
+    <div id="regGoogle" hidden><a class="btn gsi" href="/auth/google" data-t="googleSignup"></a></div>
   </section>
   <section id="acct" hidden>
     <div data-t="googleAccount"></div>
-    <div class="row" style="border:0"><span class="mute" id="gState"></span><a class="btn" id="gLink" href="/auth/google?mode=link" data-t="googleLink"></a><button id="gUnlink" data-t="googleUnlink"></button></div>
+    <div class="row" style="border:0"><span class="mute" id="gState"></span><a class="btn gsi" id="gLink" href="/auth/google?mode=link" data-t="googleLink"></a><button id="gUnlink" data-t="googleUnlink"></button></div>
     <div data-t="ticketRecords"></div>
     <div class="row" style="border:0"><span class="mute" id="tCount"></span><a class="btn" href="/api/tickets.csv" download data-t="downloadCsv"></a></div>
   </section>
