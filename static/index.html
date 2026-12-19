@@ -22,6 +22,7 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .sh{display:inline-flex;align-items:center;gap:6px}
 .primary{background:var(--acc);border-color:var(--acc);color:#fff}.primary:hover{filter:brightness(1.08)}
 @media(max-width:600px){#status{order:5;flex-basis:100%}}
+@media(max-width:520px){.tabs{gap:0}.tabs a{padding:9px 8px}.tabs .ic{display:none}.tabs .n{margin-left:4px}}
 .spin .ic-refresh{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin .ic-refresh{animation:none}}
 .meta{display:flex;flex-wrap:wrap;gap:2px 12px}.meta span{display:inline-flex;align-items:center;gap:4px}
@@ -72,6 +73,8 @@ h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}h3{font-size:14.5
 .more{display:block;margin:6px auto 0;border:0;background:none;color:var(--acc);font-size:13.5px}
 @media(max-width:520px){.hrow{grid-template-columns:1.4em minmax(0,7em) minmax(0,1fr);gap:8px}}
 #historyEvents{margin-top:18px}
+.card+.grid2,.grid2{margin-top:14px}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px;align-items:start}
+.hint{font-size:12.5px;margin:8px 0 2px}.hrow.other .hname b{font-weight:400;color:var(--mute)}
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -97,6 +100,7 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
     <a href="#mine" role="tab" id="tab-mine" aria-controls="page-mine"><span data-t="tabMine" data-icon="calendar"></span><span class="n" id="mineN" hidden></span></a>
     <a href="#feed" role="tab" id="tab-feed" aria-controls="page-feed"><span data-t="tabFeed" data-icon="mic"></span><span class="n" id="feedN" hidden></span></a>
     <a href="#history" role="tab" id="tab-history" aria-controls="page-history"><span data-t="tabHistory" data-icon="checkCircle"></span></a>
+    <a href="#stats" role="tab" id="tab-stats" aria-controls="page-stats"><span data-t="tabStats" data-icon="chart"></span></a>
   </nav>
   <section id="page-mine" role="tabpanel" aria-labelledby="tab-mine">
     <div class="head"><h2 data-t="myEvents"></h2><span class="mute" id="mineInfo"></span></div>
@@ -118,13 +122,33 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
     <div id="historyMsg"></div>
     <p class="mute" data-t="historyNote"></p>
     <div id="historyBody">
-      <div class="stats" id="historyStats"></div>
-      <div class="card">
-        <div class="card-h"><h3 class="sh" data-t="historyByArtist" data-icon="mic"></h3><span class="mute" id="historyArtistN"></span></div>
-        <div id="historyList"></div>
-        <button class="more" id="historyMore" hidden></button>
-      </div>
       <div id="historyEvents"></div>
+    </div>
+  </section>
+  <section id="page-stats" role="tabpanel" aria-labelledby="tab-stats">
+    <div class="head"><h2 data-t="statsTitle"></h2><span class="mute" id="statsInfo"></span></div>
+    <div class="bar"><select id="statsPeriod" data-t-aria="year"></select><select id="statsPeriodM" data-t-aria="month" hidden></select></div>
+    <div id="statsMsg"></div>
+    <p class="mute" data-t="statsNote"></p>
+    <div id="statsBody">
+      <div class="stats" id="statTiles"></div>
+      <div class="card">
+        <div class="card-h"><h3 class="sh" data-t="historyByArtist" data-icon="mic"></h3><span class="mute" id="artistN"></span></div>
+        <div id="artistList"></div>
+        <button class="more" id="artistMore" hidden></button>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-h"><h3 class="sh" data-t="venueRank" data-icon="pin"></h3><span class="mute" id="venueN"></span></div>
+          <div id="venueList"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3 class="sh" data-t="spendByArtist" data-icon="ticket"></h3></div>
+          <div id="spendList"></div>
+          <button class="more" id="spendMore" hidden></button>
+          <p class="mute hint" data-t="spendNote"></p>
+        </div>
+      </div>
     </div>
   </section>
 </div>
@@ -181,10 +205,10 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
 const $ = id => document.getElementById(id);
 applyI18n();
 $('minePeriod').dataset.default = $('feedPeriod').dataset.default = 'all';
-$('historyPeriod').dataset.desc = '1';
+$('historyPeriod').dataset.desc = $('statsPeriod').dataset.desc = '1';
 const SITE = 'https://www.eventernote.com';
-const ARTIST_ROWS = 10;
-let showAllArtists = false;
+const RANK_ROWS = 10;
+const showAll = {artist: false, spend: false};
 let cfg = {user: '', actors: [], today: ''}, tickets = {}, editing = null, history = null, historyErr = '', mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
 
 // Always build nodes with textContent so outside text is never parsed as HTML
@@ -216,7 +240,9 @@ const daysTo = d => Math.round((Date.parse(d) - Date.parse(cfg.today)) / 864e5);
 const rel = n => n === 0 ? t('today') : n === 1 ? t('tomorrow') : n === -1 ? t('yesterday') : n < -30 ? '' : n < 0 ? t('daysAgo', {n: -n}) : t('inDays', {n});
 
 const CURRENCIES = ['JPY', 'TWD', 'USD', 'KRW', 'HKD', 'CNY', 'EUR'];
-const money = (v, c) => new Intl.NumberFormat(LOCALE, {style: 'currency', currency: c, maximumFractionDigits: 2}).format(v);
+// Fixed symbols, because locales disagree (zh-TW writes TWD and USD both as "$")
+const SYMBOLS = {JPY: '¥', TWD: 'NT$', USD: 'US$', KRW: '₩', HKD: 'HK$', CNY: 'CN¥', EUR: '€'};
+const money = (v, c) => SYMBOLS[c] + v.toLocaleString(LOCALE, {maximumFractionDigits: ['JPY', 'KRW', 'TWD'].includes(c) ? 0 : 2});
 function ticketBits(e) {
   const tk = tickets[e.id];
   const info = tk && [tk.seat && t('seatIs', {s: tk.seat}), tk.price != null && money(tk.price, tk.currency), tk.memo].filter(Boolean).join('・');
@@ -256,7 +282,7 @@ function timeline(box, events, tagsOf, withTicket = false) {
 const note = (box, text, cls = 'mute') => box.replaceChildren(el('p', {className: cls, textContent: text}));
 
 // Tabs: #mine / #feed / #history in the URL, so Back works
-const PAGES = ['mine', 'feed', 'history'];
+const PAGES = ['mine', 'feed', 'history', 'stats'];
 function showPage() {
   const cur = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'mine';
   for (const p of PAGES) { $('page-' + p).hidden = p !== cur; $('tab-' + p).setAttribute('aria-selected', p === cur); }
@@ -351,52 +377,118 @@ function render() {
     el('button', {textContent: t('unfollow'), onclick: () => act(async () => { await setCfg(await api('unfollow', {id: a.id})); if (only === a.id) only = null; })}))));
   renderHistory();
 }
-function renderHistory() {
+function renderHistory() { renderAttended(); renderStats(); }
+// Shared by both pages: the history message (no ID / loading / error), or '' once data is in
+const historyMsg = () => !cfg.user ? t('needId') : historyErr || (!history && t('loading')) || '';
+function renderAttended() {
   $('historyInfo').textContent = '';
   const sel = $('historyPeriod');
   if (cfg.today && !sel.dataset.default) sel.dataset.default = 'y' + cfg.today.slice(0, 4);  // default to this year
-  const msg = !cfg.user ? t('needId') : historyErr || (!history && t('loading'));
+  const msg = historyMsg();
   sel.parentNode.hidden = !!msg; $('historyBody').hidden = !!msg;
   if (msg) return note($('historyMsg'), msg, historyErr ? 'err' : 'mute');
   $('historyMsg').replaceChildren();
   const hp = periodMenu(sel, history.events.map(e => e.date));
   const events = history.events.filter(e => inPeriod(hp, e.date));
-  const spend = {};
-  for (const e of events) { const tk = tickets[e.id]; if (tk?.price != null) spend[tk.currency] = (spend[tk.currency] || 0) + tk.price; }
-  const spent = Object.entries(spend).map(([c, v]) => money(v, c)).join(' + ');
   $('historyInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '');
-  const names = new Map(cfg.actors.map(a => [a.id, a.name])), counts = new Map();
+  const names = new Map(cfg.actors.map(a => [a.id, a.name]));
+  if (events.length) timeline($('historyEvents'), events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: names.get(a.id)})), true);
+  else note($('historyEvents'), t('historyEmpty'));
+}
+// A ranked bar list. rows: [{key, name, sub, value, label, title, other}], already sorted; one colour for all bars
+function rankList(box, rows, limit) {
+  const top = Math.max(...rows.filter(r => !r.other).map(r => r.value), 0) || 1;
+  let rank = 0;
+  box.replaceChildren(...rows.slice(0, limit).map(r => el('div', {className: 'hrow' + (r.other ? ' other' : ''), title: r.title},
+    el('span', {className: 'hrank' + (!r.other && rank < 3 ? ' top' : ''), textContent: r.other ? '' : ++rank}),
+    el('div', {className: 'hname'}, el('b', {textContent: r.name}), r.sub && el('small', {textContent: r.sub})),
+    el('div', {className: 'htrack'},
+      el('div', {className: 'hbar', style: `width:calc((100% - 6.5em) * ${Math.min(r.value / top, 1)})`}),
+      el('span', {className: 'hval', textContent: r.label})))));
+}
+function moreButton(btn, key, total) {
+  btn.hidden = total <= RANK_ROWS;
+  btn.textContent = showAll[key] ? t('showLess') : t('showAll', {n: total});
+  return showAll[key] ? total : RANK_ROWS;
+}
+function renderStats() {
+  $('statsInfo').textContent = '';
+  const sel = $('statsPeriod');
+  if (cfg.today && !sel.dataset.default) sel.dataset.default = 'y' + cfg.today.slice(0, 4);
+  const msg = historyMsg();
+  sel.parentNode.hidden = !!msg; $('statsBody').hidden = !!msg;
+  if (msg) return note($('statsMsg'), msg, historyErr ? 'err' : 'mute');
+  $('statsMsg').replaceChildren();
+  const sp = periodMenu(sel, history.events.map(e => e.date));
+  const events = history.events.filter(e => inPeriod(sp, e.date));
+  $('statsInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '');
+  const names = new Map(cfg.actors.map(a => [a.id, a.name])), day = d => fmt(d, {year: 'numeric', month: 'numeric', day: 'numeric'});
+
+  // Times seen per followed artist
+  const counts = new Map();
   for (const e of events) for (const a of e.actors) if (names.has(a.id)) {
     const c = counts.get(a.id) || counts.set(a.id, {id: a.id, count: 0, last: ''}).get(a.id);
     c.count++; if (e.date > c.last) c.last = e.date;
   }
-  if (events.length) timeline($('historyEvents'), events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: names.get(a.id)})), true);
-  else note($('historyEvents'), t('historyEmpty'));
-  const rows = [...counts.values()].sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
-  // Summary tiles above the chart
+  const artists = [...counts.values()].sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
+
+  // Venues, top 10
+  const places = new Map();
+  for (const e of events) if (e.place) {
+    const v = places.get(e.place) || places.set(e.place, {count: 0, last: ''}).get(e.place);
+    v.count++; if (e.date > v.last) v.last = e.date;
+  }
+  const venues = [...places].sort((a, b) => b[1].count - a[1].count || b[1].last.localeCompare(a[1].last));
+
+  // Ticket spending: split each price evenly among the followed artists on the bill
+  const spend = {}, byArtist = new Map(), other = {};
+  const add = (bag, c, v) => { bag[c] = (bag[c] || 0) + v; };
+  for (const e of events) {
+    const tk = tickets[e.id];
+    if (tk?.price == null) continue;
+    add(spend, tk.currency, tk.price);
+    const on = [...new Set(e.actors.filter(a => names.has(a.id)).map(a => a.id))];
+    if (!on.length) { add(other, tk.currency, tk.price); continue; }
+    for (const id of on) add(byArtist.get(id) || byArtist.set(id, {}).get(id), tk.currency, tk.price / on.length);
+  }
+  const fmtBag = bag => Object.entries(bag).sort((a, b) => b[1] - a[1]).map(([c, v]) => money(v, c)).join(' + ');
+  const spent = fmtBag(spend);
+  // Bars compare amounts in the currency used most; other currencies show in the label
+  const main = Object.entries(spend).sort((a, b) => b[1] - a[1])[0]?.[0];
+
   const tile = (ic, label, value, sub, small) => el('div', {className: 'stat'},
     el('div', {className: 'lb'}, icon(ic, 15), label), el('div', {className: 'v' + (small ? ' sm' : ''), textContent: value}),
     sub && el('div', {className: 'sub', textContent: sub}));
-  $('historyStats').replaceChildren(...[
+  $('statTiles').replaceChildren(...[
     tile('calendar', t('statEvents'), events.length.toLocaleString(LOCALE)),
     tile('mic', t('statArtists'), counts.size.toLocaleString(LOCALE)),
-    tile('checkCircle', t('statTop'), rows.length ? names.get(rows[0].id) : '—', rows.length ? t('historyTimes', {n: rows[0].count}) : '', true),
+    tile('pin', t('statVenues'), places.size.toLocaleString(LOCALE)),
+    tile('checkCircle', t('statTop'), artists.length ? names.get(artists[0].id) : '—', artists.length ? t('historyTimes', {n: artists[0].count}) : '', true),
     !cfg.guest && tile('ticket', t('statSpend'), spent || '—', spent ? '' : t('statSpendNone'), spent.length > 12)].filter(Boolean));
-  $('historyArtistN').textContent = rows.length ? t('artistCount', {n: rows.length}) : '';
-  $('historyMore').hidden = rows.length <= ARTIST_ROWS;
-  $('historyMore').textContent = showAllArtists ? t('showLess') : t('showAll', {n: rows.length});
-  if (!rows.length) return note($('historyList'), cfg.actors.length ? t('historyNone') : t('noFollows'));
-  // Ranked bars: one series, so one colour; the count sits just past the bar end
-  const top = rows[0].count, day = d => fmt(d, {year: 'numeric', month: 'numeric', day: 'numeric'});
-  $('historyList').replaceChildren(...rows.slice(0, showAllArtists ? rows.length : ARTIST_ROWS).map((c, i) => {
-    const name = names.get(c.id), times = t('historyTimes', {n: c.count}), last = t('historyLast', {date: day(c.last)});
-    return el('div', {className: 'hrow', title: `${name}：${times}・${last}`},
-      el('span', {className: 'hrank' + (i < 3 ? ' top' : ''), textContent: i + 1}),
-      el('div', {className: 'hname'}, el('b', {textContent: name}), el('small', {textContent: last})),
-      el('div', {className: 'htrack'},
-        el('div', {className: 'hbar', style: `width:calc((100% - 4.5em) * ${c.count / top})`}),
-        el('span', {className: 'hval', textContent: times})));
-  }));
+
+  $('artistN').textContent = artists.length ? t('artistCount', {n: artists.length}) : '';
+  if (!artists.length) { $('artistMore').hidden = true; note($('artistList'), cfg.actors.length ? t('historyNone') : t('noFollows')); }
+  else rankList($('artistList'), artists.map(c => {
+    const name = names.get(c.id), label = t('historyTimes', {n: c.count}), last = t('historyLast', {date: day(c.last)});
+    return {name, sub: last, value: c.count, label, title: `${name}：${label}・${last}`};
+  }), moreButton($('artistMore'), 'artist', artists.length));
+
+  $('venueN').textContent = venues.length ? t('venueCount', {n: venues.length}) : '';
+  if (!venues.length) note($('venueList'), t('venueNone'));
+  else rankList($('venueList'), venues.slice(0, RANK_ROWS).map(([place, v]) => {
+    const label = t('historyTimes', {n: v.count}), last = t('historyLast', {date: day(v.last)});
+    return {name: place, sub: last, value: v.count, label, title: `${place}：${label}・${last}`};
+  }), RANK_ROWS);
+
+  if (cfg.guest) { $('spendMore').hidden = true; note($('spendList'), t('ticketNeedAccount')); }
+  else if (!spent) { $('spendMore').hidden = true; note($('spendList'), t('spendNone')); }
+  else {
+    const rows = [...byArtist].map(([id, bag]) => ({name: names.get(id), value: bag[main] || 0, label: fmtBag(bag), bag}))
+      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+    rows.forEach(r => { r.title = `${r.name}：${r.label}`; });
+    if (Object.keys(other).length) rows.push({name: t('otherEvents'), value: other[main] || 0, label: fmtBag(other), title: `${t('otherEvents')}：${fmtBag(other)}`, other: true});
+    rankList($('spendList'), rows, moreButton($('spendMore'), 'spend', rows.length));
+  }
 }
 async function setCfg(c) { cfg = {...cfg, ...c}; }
 async function load(force = false, sync = true) {
@@ -443,10 +535,12 @@ $('regForm').onsubmit = ev => {
 $('close').onclick = () => $('dlg').close();
 $('refresh').onclick = async () => { try { cfg = await api('config'); load(true); } catch (e) { $('status').textContent = e.message; } };
 $('filter').oninput = $('minePeriodM').onchange = $('feedPeriodM').onchange = render;
-$('historyPeriodM').onchange = renderHistory;
-$('historyMore').onclick = () => { showAllArtists = !showAllArtists; renderHistory(); };
+$('historyPeriodM').onchange = renderAttended;
+$('statsPeriodM').onchange = renderStats;
+$('artistMore').onclick = () => { showAll.artist = !showAll.artist; renderStats(); };
+$('spendMore').onclick = () => { showAll.spend = !showAll.spend; renderStats(); };
 // Changing the year resets the month to "Whole year"
-for (const [id, fn] of [['minePeriod', render], ['feedPeriod', render], ['historyPeriod', renderHistory]])
+for (const [id, fn] of [['minePeriod', render], ['feedPeriod', render], ['historyPeriod', renderAttended], ['statsPeriod', renderStats]])
   $(id).onchange = () => { $(id + 'M').value = ''; fn(); };
 $('userForm').onsubmit = ev => {
   ev.preventDefault();
