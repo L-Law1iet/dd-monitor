@@ -65,21 +65,21 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
   </nav>
   <section id="page-mine" role="tabpanel" aria-labelledby="tab-mine">
     <div class="head"><h2 data-t="myEvents"></h2><span class="mute" id="mineInfo"></span></div>
-    <div class="bar"><select id="minePeriod" data-t-aria="range"></select></div>
+    <div class="bar"><select id="minePeriod" data-t-aria="year"></select><select id="minePeriodM" data-t-aria="month" hidden></select></div>
     <div id="mine"></div>
   </section>
   <section id="page-feed" role="tabpanel" aria-labelledby="tab-feed">
     <div class="head"><h2 data-t="followedEvents"></h2><span class="mute" id="feedInfo"></span></div>
     <div class="bar">
       <input id="filter" type="search" data-t-ph="filterHint" data-t-aria="filterHint">
-      <select id="feedPeriod" data-t-aria="range"></select>
+      <select id="feedPeriod" data-t-aria="year"></select><select id="feedPeriodM" data-t-aria="month" hidden></select>
     </div>
     <div class="chips" id="chips"></div>
     <div id="feed"></div>
   </section>
   <section id="page-history" role="tabpanel" aria-labelledby="tab-history">
     <div class="head"><h2 data-t="history"></h2><span class="mute" id="historyInfo"></span></div>
-    <div class="bar"><select id="historyPeriod" data-t-aria="range"></select></div>
+    <div class="bar"><select id="historyPeriod" data-t-aria="year"></select><select id="historyPeriodM" data-t-aria="month" hidden></select></div>
     <div id="historyMsg"></div>
     <p class="mute" data-t="historyNote"></p>
     <div id="historyBody">
@@ -196,25 +196,29 @@ addEventListener('hashchange', showPage);
 
 // 期間選單：全部，以及資料裡出現的年份與月份
 const inPeriod = (v, d) => v === 'all' || d.startsWith(v.slice(1));
-function periodMenu(sel, dates) {
-  const cur = sel.value || sel.dataset.default, months = new Set(dates.map(d => d.slice(0, 7)));
-  if (cur[0] === 'm') months.add(cur.slice(1));  // 資料還沒載完時保留目前的選擇
-  if (cur[0] === 'y') months.add(cur.slice(1) + '-00');
-  const key = [...months].sort().join();
-  if (sel.dataset.key !== key || !sel.options.length) {
-    sel.dataset.key = key;
-    const years = new Map(), order = [...months].sort();
-    if (sel.dataset.desc) order.reverse();  // 參加紀錄由新到舊
-    for (const m of order) {
-      const y = m.slice(0, 4);
-      if (!years.has(y)) years.set(y, [new Option(t('wholeYear', {y: fmt(y + '-01-01', {year: 'numeric'})}), 'y' + y)]);
-      if (!m.endsWith('-00')) years.get(y).push(new Option(fmt(m + '-01', {year: 'numeric', month: 'long'}), 'm' + m));
-    }
-    sel.replaceChildren(new Option(t('all'), 'all'),
-      ...[...years].map(([y, opts]) => { const g = el('optgroup', {label: y}); g.append(...opts); return g; }));
-    sel.value = cur;
+function periodMenu(ys, dates) {
+  const ms = $(ys.id + 'M'), def = ys.dataset.default;
+  const y = ys.value || (def === 'all' ? 'all' : def.slice(1)), m = ms.value;
+  const sort = a => ys.dataset.desc ? a.sort().reverse() : a.sort();  // 參加紀錄由新到舊
+  const months = new Set(dates.map(d => d.slice(0, 7)));
+  if (m) months.add(m);  // 資料還沒載完時保留目前的選擇
+  const years = new Set([...months].map(x => x.slice(0, 4)));
+  if (y !== 'all') years.add(y);
+  const yl = sort([...years]);
+  if (ys.dataset.key !== yl.join() || !ys.options.length) {
+    ys.dataset.key = yl.join();
+    ys.replaceChildren(new Option(t('all'), 'all'), ...yl.map(v => new Option(fmt(v + '-01-01', {year: 'numeric'}), v)));
+    ys.value = y;
   }
-  return sel.value;
+  // 選了年份才出現月份選單
+  ms.hidden = y === 'all';
+  const ml = sort([...months].filter(x => x.startsWith(y + '-')));
+  if (ms.dataset.key !== y + ml.join()) {
+    ms.dataset.key = y + ml.join();
+    ms.replaceChildren(new Option(t('wholeYear'), ''), ...ml.map(v => new Option(fmt(v + '-01', {month: 'long'}), v)));
+    ms.value = m.startsWith(y + '-') ? m : '';
+  }
+  return y === 'all' ? 'all' : ms.value ? 'm' + ms.value : 'y' + y;
 }
 
 function render() {
@@ -277,7 +281,7 @@ function renderHistory() {
   const sel = $('historyPeriod');
   if (cfg.today && !sel.dataset.default) sel.dataset.default = 'y' + cfg.today.slice(0, 4);  // 預設今年
   const msg = !cfg.user ? t('needId') : historyErr || (!history && t('loading'));
-  sel.hidden = !!msg; $('historyBody').hidden = !!msg;
+  sel.parentNode.hidden = !!msg; $('historyBody').hidden = !!msg;
   if (msg) return note($('historyMsg'), msg, historyErr ? 'err' : 'mute');
   $('historyMsg').replaceChildren();
   const hp = periodMenu(sel, history.events.map(e => e.date));
@@ -341,8 +345,11 @@ $('regForm').onsubmit = ev => {
 };
 $('close').onclick = () => $('dlg').close();
 $('refresh').onclick = async () => { try { cfg = await api('config'); load(true); } catch (e) { $('status').textContent = e.message; } };
-$('filter').oninput = $('minePeriod').onchange = $('feedPeriod').onchange = render;
-$('historyPeriod').onchange = renderHistory;
+$('filter').oninput = $('minePeriodM').onchange = $('feedPeriodM').onchange = render;
+$('historyPeriodM').onchange = renderHistory;
+// 換年份時月份回到「全年」
+for (const [id, fn] of [['minePeriod', render], ['feedPeriod', render], ['historyPeriod', renderHistory]])
+  $(id).onchange = () => { $(id + 'M').value = ''; fn(); };
 $('userForm').onsubmit = ev => {
   ev.preventDefault();
   busy(ev.target, () => act(async () => { await setCfg(await api('user', {user: $('user').value})); mine = null; $('user').value = cfg.user; if (cfg.skipped) $('dlgErr').textContent = t('skipped', {n: cfg.skipped}); }));
