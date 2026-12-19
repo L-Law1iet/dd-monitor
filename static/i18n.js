@@ -131,6 +131,7 @@ const TEXT = {
   downloadCsv: ['下載 CSV', 'CSV をダウンロード', 'Download CSV'],
 
   // Tickets
+  venueUnknown: ['場地未公布', '会場未発表', 'Venue not announced'],
   ticketTitle: ['票券紀錄', 'チケット記録', 'Ticket'],
   seatType: ['席種', '席種', 'Seat type'],
   seatTypeHint: ['例如 S席', '例：S席', 'e.g. S seat'],

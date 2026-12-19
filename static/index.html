@@ -34,6 +34,7 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .ticket{font-size:13.5px;margin-top:4px;color:var(--acc)}
 .tbtn{font-size:12.5px;padding:1px 9px;margin:6px 0 0;border-radius:20px;color:var(--mute)}
 #tT:focus{outline:none}
+.tev{display:grid;gap:3px;font-size:13.5px;color:var(--mute);margin-top:2px}.tev b{color:var(--ink);font-weight:600}.tev span{display:flex;align-items:center;gap:5px}
 .tform{display:grid;gap:10px;margin-top:12px}.tform label{display:grid;gap:3px;font-size:13.5px;color:var(--mute)}
 .tform .pr{display:flex;gap:8px}.tform .pr .grow{flex:1;min-width:0}.tform .pr .st{flex:0 1 9em;min-width:0}.tform .sh .ic{color:var(--acc)}.tform textarea{resize:vertical;min-height:70px}
 .tform .acts{display:flex;gap:8px;justify-content:flex-end}.tform .acts .del{margin-right:auto;color:var(--warn)}
@@ -209,7 +210,7 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
 </dialog>
 <dialog id="tdlg" aria-labelledby="tT">
   <div class="row" style="border:0"><h2 id="tT" class="sh" style="flex:1" tabindex="-1" autofocus data-t="ticketTitle" data-icon="ticket"></h2></div>
-  <div class="mute" id="tEvent"></div>
+  <div class="tev" id="tEvent"></div>
   <form class="tform" id="tForm">
     <div class="pr">
       <label class="st"><span class="sh" data-t="seatType" data-icon="tag"></span><input id="tType" maxlength="40" autocomplete="off" data-t-ph="seatTypeHint"></label>
@@ -656,7 +657,11 @@ function openTicket(e) {
   }
   const tk = tickets[e.id] || {};
   editing = e;
-  $('tEvent').textContent = `${fmt(e.date, {year: 'numeric', month: 'numeric', day: 'numeric'})}　${e.title}`;
+  // Which event this is: title, then date and time, then the venue
+  const when = [fmt(e.date, {year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short'}),
+    e.open && t('open', {t: e.open}), e.start && t('startAt', {t: e.start})].filter(Boolean).join('・');
+  $('tEvent').replaceChildren(el('b', {textContent: e.title}), el('span', {}, icon('calendar', 14), when),
+    el('span', {}, icon('pin', 14), e.place || t('venueUnknown')));
   $('tType').value = tk.seat_type || ''; $('tSeat').value = tk.seat || ''; $('tPrice').value = tk.price ?? ''; $('tMemo').value = tk.memo || '';
   let last = 'JPY'; try { last = localStorage.getItem('currency') || 'JPY'; } catch {}
   $('tCur').value = tk.currency || (CURRENCIES.includes(last) ? last : 'JPY');
