@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import sqlite3
 import threading
@@ -31,6 +32,10 @@ CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, expires REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS invites(
   token TEXT PRIMARY KEY, user_id INTEGER REFERENCES users ON DELETE CASCADE, expires REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS tickets(
+  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, event_id INTEGER NOT NULL,
+  title TEXT NOT NULL, date TEXT NOT NULL, seat TEXT NOT NULL, price REAL, currency TEXT NOT NULL,
+  memo TEXT NOT NULL, updated REAL NOT NULL, PRIMARY KEY(user_id, event_id));
 """
 
 
@@ -72,6 +77,10 @@ def _migrate(c):
     if "state" not in {r["name"] for r in c.execute("PRAGMA table_info(follows)")}:
         c.execute("ALTER TABLE follows ADD COLUMN state TEXT NOT NULL DEFAULT 'manual'")
         c.execute("UPDATE follows SET state='en'")
+    if "google_sub" not in have:
+        c.execute("ALTER TABLE users ADD COLUMN google_sub TEXT")
+        c.execute("ALTER TABLE users ADD COLUMN google_email TEXT NOT NULL DEFAULT ''")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_sub)")
 
 
 def init():
@@ -256,3 +265,76 @@ def sync_favorites(uid, favorites, limit):
 def set_en_user(uid, en_user):
     with db() as c:
         c.execute("UPDATE users SET en_user=? WHERE id=?", (en_user, uid))
+
+
+# ---- Google accounts ----
+
+def google_user(sub):
+    with db() as c:
+        row = c.execute("SELECT id FROM users WHERE google_sub=?", (sub,)).fetchone()
+    return row["id"] if row else None
+
+
+def link_google(uid, sub, email):
+    """Raises IntegrityError if another account already uses this Google account."""
+    with db() as c:
+        c.execute("UPDATE users SET google_sub=?,google_email=? WHERE id=?", (sub, email, uid))
+
+
+def set_google_email(uid, email):
+    with db() as c:
+        c.execute("UPDATE users SET google_email=? WHERE id=?", (email, uid))
+
+
+def unlink_google(uid):
+    """Only accounts with a password may unlink, or they could never log in again."""
+    with db() as c:
+        return c.execute("UPDATE users SET google_sub=NULL,google_email='' WHERE id=? AND pw IS NOT NULL",
+                         (uid,)).rowcount == 1
+
+
+def google_signup(sub, email, guest_id=None):
+    """Create an account for a new Google user, upgrading this browser's guest in place if there is one.
+
+    The username comes from the email address and gets a number if it is taken. Returns the user id."""
+    base = re.sub(r"[^\w-]", "", email.split("@")[0])[:20]
+    base = base if len(base) >= 2 and not base.lower().startswith("guest-") else "user"
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        taken = {r[0].lower() for r in c.execute("SELECT name FROM users WHERE name LIKE ?", (base + "%",))}
+        name = next(n for n in [base] + [f"{base}-{i}" for i in range(2, 1000)] + [f"{base}-{secrets.token_hex(3)}"]
+                    if n.lower() not in taken)
+        if guest_id and c.execute("UPDATE users SET name=?,guest=0,google_sub=?,google_email=? WHERE id=? AND guest=1",
+                                  (name, sub, email, guest_id)).rowcount:
+            return guest_id
+        return c.execute("INSERT INTO users(name,google_sub,google_email,seen) VALUES(?,?,?,?)",
+                         (name, sub, email, time.time())).lastrowid
+
+
+# ---- Tickets ----
+
+TICKET_FIELDS = ("event_id", "title", "date", "seat", "price", "currency", "memo")
+
+
+def tickets(uid):
+    with db() as c:
+        return [{"id": r["event_id"], **{k: r[k] for k in TICKET_FIELDS[1:]}} for r in c.execute(
+            "SELECT * FROM tickets WHERE user_id=? ORDER BY date DESC, event_id DESC", (uid,))]
+
+
+def save_ticket(uid, t, limit):
+    """Insert or update one event's ticket. Returns False if a new record would go over the limit."""
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        exists = c.execute("SELECT 1 FROM tickets WHERE user_id=? AND event_id=?", (uid, t["id"])).fetchone()
+        if not exists and c.execute("SELECT count(*) FROM tickets WHERE user_id=?", (uid,)).fetchone()[0] >= limit:
+            return False
+        c.execute("INSERT OR REPLACE INTO tickets(user_id,event_id,title,date,seat,price,currency,memo,updated) "
+                  "VALUES(?,?,?,?,?,?,?,?,?)",
+                  (uid, t["id"], t["title"], t["date"], t["seat"], t["price"], t["currency"], t["memo"], time.time()))
+        return True
+
+
+def delete_ticket(uid, event_id):
+    with db() as c:
+        c.execute("DELETE FROM tickets WHERE user_id=? AND event_id=?", (uid, event_id))

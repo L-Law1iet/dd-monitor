@@ -12,8 +12,14 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Noto Sans TC","Noto Sans JP",sans-serif}
 :lang(ja) body{font-family:system-ui,"Noto Sans JP","Noto Sans TC",sans-serif}
 a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
-button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 11px}
-button{cursor:pointer}button:hover{border-color:var(--acc)}
+button,input,select,textarea,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 11px}
+button,.btn{cursor:pointer}button:hover,.btn:hover{border-color:var(--acc);text-decoration:none}
+.btn{display:inline-block;white-space:nowrap}
+.ticket{font-size:13.5px;margin-top:4px;color:var(--acc)}
+.tbtn{font-size:12.5px;padding:1px 9px;margin:6px 0 0;border-radius:20px;color:var(--mute)}
+.tform{display:grid;gap:10px;margin-top:12px}.tform label{display:grid;gap:3px;font-size:13.5px;color:var(--mute)}
+.tform .pr{display:flex;gap:8px}.tform .pr input{flex:1;min-width:0}.tform textarea{resize:vertical;min-height:70px}
+.tform .acts{display:flex;gap:8px;justify-content:flex-end}.tform .acts .del{margin-right:auto;color:var(--warn)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:900px;margin:auto;padding:20px 16px 60px}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
@@ -98,6 +104,13 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
       <input id="regPw" type="password" required minlength="8" maxlength="128" autocomplete="new-password" data-t-ph="passwordHint" data-t-aria="password">
       <button data-t="create"></button>
     </form>
+    <div id="regGoogle" hidden><a class="btn" href="/auth/google" data-t="googleSignup"></a></div>
+  </section>
+  <section id="acct" hidden>
+    <div data-t="googleAccount"></div>
+    <div class="row" style="border:0"><span class="mute" id="gState"></span><a class="btn" id="gLink" href="/auth/google?mode=link" data-t="googleLink"></a><button id="gUnlink" data-t="googleUnlink"></button></div>
+    <div data-t="ticketRecords"></div>
+    <div class="row" style="border:0"><span class="mute" id="tCount"></span><a class="btn" href="/api/tickets.csv" download data-t="downloadCsv"></a></div>
   </section>
   <section>
     <label for="user" data-t="enLabel"></label>
@@ -119,13 +132,25 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
   <div class="row" style="border:0;margin-top:14px"><span class="mute" id="who"></span><button id="logout" data-t="logout"></button></div>
   <p class="err" id="dlgErr" role="alert"></p>
 </dialog>
+<dialog id="tdlg" aria-labelledby="tT">
+  <div class="row" style="border:0"><h2 id="tT" style="flex:1" data-t="ticketTitle"></h2></div>
+  <div class="mute" id="tEvent"></div>
+  <form class="tform" id="tForm">
+    <label><span data-t="seat"></span><input id="tSeat" maxlength="60" autocomplete="off" data-t-ph="seatHint"></label>
+    <label><span data-t="price"></span><span class="pr"><input id="tPrice" type="number" min="0" max="100000000" step="any" inputmode="decimal">
+      <select id="tCur" data-t-aria="currency"></select></span></label>
+    <label><span data-t="memo"></span><textarea id="tMemo" maxlength="500" data-t-ph="memoHint"></textarea></label>
+    <p class="err" id="tErr" role="alert"></p>
+    <div class="acts"><button type="button" class="del" id="tDel" data-t="deleteTicket"></button><button type="button" id="tCancel" data-t="cancel"></button><button id="tSave" data-t="save"></button></div>
+  </form>
+</dialog>
 <script>
 const $ = id => document.getElementById(id);
 applyI18n();
 $('minePeriod').dataset.default = $('feedPeriod').dataset.default = 'all';
 $('historyPeriod').dataset.desc = '1';
 const SITE = 'https://www.eventernote.com';
-let cfg = {user: '', actors: [], today: ''}, history = null, historyErr = '', mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
+let cfg = {user: '', actors: [], today: ''}, tickets = {}, editing = null, history = null, historyErr = '', mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
 
 // Always build nodes with textContent so outside text is never parsed as HTML
 function el(tag, props = {}, ...kids) {
@@ -155,16 +180,24 @@ const fmt = (d, opt) => new Date(d).toLocaleDateString(LOCALE, {timeZone: 'UTC',
 const daysTo = d => Math.round((Date.parse(d) - Date.parse(cfg.today)) / 864e5);
 const rel = n => n === 0 ? t('today') : n === 1 ? t('tomorrow') : n === -1 ? t('yesterday') : n < -30 ? '' : n < 0 ? t('daysAgo', {n: -n}) : t('inDays', {n});
 
-function card(e, tags) {
+const CURRENCIES = ['JPY', 'TWD', 'USD', 'KRW', 'HKD', 'CNY', 'EUR'];
+const money = (v, c) => new Intl.NumberFormat(LOCALE, {style: 'currency', currency: c, maximumFractionDigits: 2}).format(v);
+function ticketBits(e) {
+  const tk = tickets[e.id];
+  const info = tk && [tk.seat && t('seatIs', {s: tk.seat}), tk.price != null && money(tk.price, tk.currency), tk.memo].filter(Boolean).join('・');
+  return [info && el('div', {className: 'ticket', textContent: info}),
+    el('button', {className: 'tbtn', textContent: tk ? t('editTicket') : t('addTicket'), onclick: () => openTicket(e)})];
+}
+function card(e, tags, withTicket) {
   const time = [e.open && t('open', {t: e.open}), e.start && t('startAt', {t: e.start})].filter(Boolean).join('・');
   return el('article', {className: 'ev'},
     e.image && el('img', {src: e.image, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer'}),
     el('div', {},
       el('a', {className: 't', href: `${SITE}/events/${e.id}`, target: '_blank', rel: 'noopener', textContent: e.title}),
       el('div', {className: 'mute', textContent: [time, e.place].filter(Boolean).join('｜') || t('noDetails')}),
-      ...tags));
+      ...tags, ...(withTicket ? ticketBits(e) : [])));
 }
-function timeline(box, events, tagsOf) {
+function timeline(box, events, tagsOf, withTicket = false) {
   const out = [];
   let month = '', date = '', evs;
   for (const e of events) {
@@ -180,7 +213,7 @@ function timeline(box, events, tagsOf) {
         el('div', {className: 'date' + (n >= 0 && n <= 7 ? ' soon' : '')}, el('b', {textContent: fmt(date, {month: LOCALE === 'en-US' ? 'short' : 'numeric', day: 'numeric'})}),
           el('span', {className: 'mute', textContent: t('weekday', {d: fmt(date, {weekday: 'short'})})}), el('div', {className: 'mute', textContent: rel(n)})), evs));
     }
-    evs.append(card(e, tagsOf(e)));
+    evs.append(card(e, tagsOf(e), withTicket));
   }
   box.replaceChildren(...out);
 }
@@ -225,6 +258,11 @@ function render() {
   const names = new Map(cfg.actors.map(a => [a.id, a.name]));
   $('guestBar').hidden = $('reg').hidden = !cfg.guest;
   $('who').textContent = cfg.guest ? t('guest') : t('loggedInAs', cfg);
+  $('acct').hidden = cfg.guest; $('regGoogle').hidden = !cfg.google;
+  $('gState').textContent = cfg.googleLinked ? (cfg.googleEmail ? t('googleLinked', {email: cfg.googleEmail}) : t('googleLinkedNoEmail'))
+    : cfg.google ? t('googleNotLinked') : t('googleOff');
+  $('gLink').hidden = !cfg.google || cfg.googleLinked; $('gUnlink').hidden = !cfg.googleLinked || !cfg.hasPassword;
+  $('tCount').textContent = t('ticketCount', {n: Object.keys(tickets).length});
   // My events
   const mp = periodMenu($('minePeriod'), mine?.events.map(e => e.date) || []);
   const mineShown = (mine?.events || []).filter(e => inPeriod(mp, e.date));
@@ -235,7 +273,7 @@ function render() {
   else if (!mine) note($('mine'), t('loading'));
   else if (!mine.events.length) note($('mine'), t('noMyEvents'));
   else if (!mineShown.length) note($('mine'), t('noMatch'));
-  else timeline($('mine'), mineShown, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: a.name})));
+  else timeline($('mine'), mineShown, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: a.name})), true);
 
   // Followed artists: merge duplicate events
   const merged = new Map();
@@ -286,13 +324,17 @@ function renderHistory() {
   $('historyMsg').replaceChildren();
   const hp = periodMenu(sel, history.events.map(e => e.date));
   const events = history.events.filter(e => inPeriod(hp, e.date));
-  $('historyInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '');
+  const spend = {};
+  for (const e of events) { const tk = tickets[e.id]; if (tk?.price != null) spend[tk.currency] = (spend[tk.currency] || 0) + tk.price; }
+  const spent = Object.entries(spend).map(([c, v]) => money(v, c)).join(' + ');
+  $('historyInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '')
+    + (spent ? t('historySpend', {v: spent}) : '');
   const names = new Map(cfg.actors.map(a => [a.id, a.name])), counts = new Map();
   for (const e of events) for (const a of e.actors) if (names.has(a.id)) {
     const c = counts.get(a.id) || counts.set(a.id, {id: a.id, count: 0, last: ''}).get(a.id);
     c.count++; if (e.date > c.last) c.last = e.date;
   }
-  if (events.length) timeline($('historyEvents'), events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: names.get(a.id)})));
+  if (events.length) timeline($('historyEvents'), events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: names.get(a.id)})), true);
   else note($('historyEvents'), t('historyEmpty'));
   const rows = [...counts.values()].sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
   if (!rows.length) return note($('historyList'), cfg.actors.length ? t('historyNone') : t('noFollows'));
@@ -312,6 +354,7 @@ async function load(force = false, sync = true) {
   if (sync && cfg.user) {
     try { const c = await patient('sync', () => me === run, {force}); if (me !== run) return; await setCfg(c); render(); } catch {}
   }
+  if (!cfg.guest) api('tickets').then(d => { if (me !== run) return; tickets = Object.fromEntries(d.tickets.map(x => [x.id, x])); render(); renderHistory(); }).catch(() => {});
   const jobs = [];
   if (cfg.user && !mine) jobs.push(async () => {
     try { const d = await patient('mine?' + f, () => me === run); if (me === run) mine = d; } catch (e) { if (me === run) mineErr = e.message; }
@@ -391,9 +434,51 @@ async function loadAdmin() {
 $('invite').onclick = () => tryDo(() => showLink(null, t('inviteNote')));
 $('copy').onclick = () => { $('link').select(); navigator.clipboard?.writeText($('link').value); };
 $('logout').onclick = () => (!cfg.guest || confirm(t('confirmGuestLogout'))) && tryDo(async () => { await api('logout', {}); location.reload(); });
+function openTicket(e) {
+  if (cfg.guest) {  // tickets need an account
+    $('open').click(); $('dlgErr').textContent = t('ticketNeedAccount'); $('regName').focus(); return;
+  }
+  const tk = tickets[e.id] || {};
+  editing = e;
+  $('tEvent').textContent = `${fmt(e.date, {year: 'numeric', month: 'numeric', day: 'numeric'})}　${e.title}`;
+  $('tSeat').value = tk.seat || ''; $('tPrice').value = tk.price ?? ''; $('tMemo').value = tk.memo || '';
+  let last = 'JPY'; try { last = localStorage.getItem('currency') || 'JPY'; } catch {}
+  $('tCur').value = tk.currency || (CURRENCIES.includes(last) ? last : 'JPY');
+  $('tDel').hidden = !tickets[e.id]; $('tErr').textContent = '';
+  $('tdlg').showModal(); $('tSeat').focus();
+}
+async function saveTicket(clear) {
+  const e = editing, btn = clear ? $('tDel') : $('tSave');
+  btn.disabled = true; $('tErr').textContent = '';
+  try {
+    const d = await api('ticket', clear ? {id: e.id, date: e.date} : {id: e.id, title: e.title, date: e.date,
+      seat: $('tSeat').value, price: $('tPrice').value === '' ? null : +$('tPrice').value, currency: $('tCur').value, memo: $('tMemo').value});
+    if (d.ticket) { tickets[e.id] = d.ticket; try { localStorage.setItem('currency', d.ticket.currency); } catch {} }
+    else delete tickets[e.id];
+    $('tdlg').close(); render(); renderHistory();
+  } catch (err) { $('tErr').textContent = err.message; } finally { btn.disabled = false; }
+}
+$('tCur').append(...CURRENCIES.map(c => new Option(c, c)));
+$('tForm').onsubmit = ev => { ev.preventDefault(); saveTicket(false); };
+$('tDel').onclick = () => saveTicket(true);
+$('tCancel').onclick = () => $('tdlg').close();
+$('gUnlink').onclick = () => confirm(t('confirmUnlink')) && tryDo(async () => { await setCfg(await api('google/unlink', {})); render(); });
+// Results of a Google sign-in come back in the query string; shown in Settings once the config has loaded
+let notice = '';
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('google') || q.has('google_error')) {
+    notice = q.has('google_error') ? errorText({error: q.get('google_error')}) : t('googleDone');
+    window.history.replaceState(null, '', '/' + location.hash);  // the global `history` holds attended events
+  }
+}
 showPage();
 (async () => {
-  try { cfg = await api('config'); await load(); } catch (e) { $('status').textContent = e.message; }
+  try {
+    cfg = await api('config');
+    if (notice) { render(); $('open').click(); $('dlgErr').textContent = notice; }
+    await load();
+  } catch (e) { $('status').textContent = e.message; }
 })();
 </script>
 </body>

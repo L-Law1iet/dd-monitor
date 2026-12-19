@@ -45,3 +45,4 @@ max_registered = 200         # accounts people created themselves
 max_guests = 2000
 max_follows = 100            # per account or guest
 guest_days = 90              # delete guests who haven't visited for this long
+max_tickets = 5000           # ticket records per account

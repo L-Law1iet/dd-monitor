@@ -11,7 +11,8 @@
 - **關注藝人的活動**：所有關注對象的活動合併成一條時間軸，可以依藝人、年份、月份或關鍵字篩選，並標出已登記參加和撞期的活動。
 - **同步お気に入り**：Eventernote 上新增或移除お気に入り會自動反映，也可以在本站搜尋其他藝人來關注。
 - **參加紀錄**：列出你參加過的活動和每位關注藝人的參加次數，預設顯示今年，也可以切換成全部、某年或某年某月。
-- **免註冊**：輸入 Eventernote ID 就能用。想在其他裝置使用時，再建立帳號。
+- **票券紀錄**：登入帳號後，可以替「我的活動」和「參加紀錄」的活動記下席位、票價和備註。參加紀錄頁會顯示該期間的票價合計，也能下載 CSV。
+- **免註冊**：輸入 Eventernote ID 就能用。想在其他裝置使用時，再建立帳號，或使用 Google 登入。
 - **三種語言**：繁體中文、日文、英文，依瀏覽器自動選擇，也可以手動切換。
 
 資料來自 Eventernote 的公開頁面，不需要 Eventernote 的密碼。本站只能檢視，登記參加仍需到 Eventernote 操作。
@@ -39,6 +40,17 @@ docker compose exec dd-monitor python server.py link admin   # 取得管理員�
 
 開啟連結設定密碼後，就能以 `admin` 登入。
 
+### Google 登入（選用）
+
+不設定的話，Google 登入按鈕不會出現，其他功能照常運作。
+
+1. 到 [Google Cloud Console](https://console.cloud.google.com/) 建立專案，開啟「Google Auth Platform」。
+2. 「品牌塑造」填入應用程式名稱和支援電子郵件；「目標對象」選「外部」，並按「發布應用程式」改成正式版。只使用登入需要的 `openid`、`email` 權限，不需要 Google 審核；維持「測試」狀態的話，只有加入測試使用者的人能登入。
+3. 「用戶端」→「建立用戶端」，類型選「網頁應用程式」，「已授權的重新導向 URI」填 `DD_PUBLIC_URL` 加上 `/auth/google/callback`，例如 `https://your-machine.your-tailnet.ts.net:8443/auth/google/callback`。
+4. 把用戶端 ID 和密鑰填進 `.env` 的 `DD_GOOGLE_CLIENT_ID`、`DD_GOOGLE_CLIENT_SECRET`，再執行 `docker compose up -d`。
+
+本站只會取得 Google 帳號的識別碼和電子郵件，電子郵件只顯示在本人的設定裡。
+
 ## 日常維護
 
 | 要做的事 | 指令或操作 |
@@ -49,7 +61,7 @@ docker compose exec dd-monitor python server.py link admin   # 取得管理員�
 | 邀請朋友 | 以 admin 登入 →「設定與關注」→「產生邀請連結」 |
 | 朋友忘記密碼 | 同一處按「重設密碼」，把連結傳給對方 |
 | 管理員忘記密碼 | `docker compose exec dd-monitor python server.py link admin` |
-| 備份 | 複製 `data/dd.sqlite3`；`data/cache/` 可以不備份 |
+| 備份 | 複製 `data/dd.sqlite3`（帳號、清單和票券紀錄都在裡面）；`data/cache/` 可以不備份 |
 | 停止對外 | `sudo tailscale funnel --https=8443 off`（不要用 `reset`，會連其他服務一起關掉） |
 
 ## 帳號
@@ -58,8 +70,11 @@ docker compose exec dd-monitor python server.py link admin   # 取得管理員�
 |---|---|---|
 | 訪客 | 輸入 Eventernote ID | 只能在那台裝置使用，長期未使用會刪除 |
 | 自行註冊 | 訪客按「建立帳號」 | 保留原本的清單，可在多台裝置登入 |
+| Google | 按「使用 Google 登入」 | 算在自行註冊的名額裡。訪客用 Google 登入會保留原本的清單；已有帳號的人可以在「設定與關注」連結 Google |
 | 受邀 | 管理員的邀請連結 | 查詢額度與訪客、自行註冊者分開，陌生人用完也不受影響 |
 | 管理員 | 第一次啟動時建立 | 可以邀請、重設密碼、刪除帳號，並查看查詢量 |
+
+訪客不能記錄票券；登入任何一種帳號後才能使用。
 
 ## 流量控管設定
 
@@ -80,7 +95,7 @@ per_ip = { burst = 100, every = 0.5 }       # 每個 IP 連續 100 次，之後�
 | `[eventernote]` | 對 Eventernote 的請求：間隔、每日上限、排隊上限，以及每人和訪客的額度 |
 | `[cache]` | 所有人共用的快取多久過期，按「重新整理」時多新的資料不重抓 |
 | `[requests]` | 對本站的請求：連線數、每個 IP 和帳號的頻率、登入與建立訪客的次數 |
-| `[accounts]` | 各類帳號的數量上限、關注上限、訪客保留天數 |
+| `[accounts]` | 各類帳號的數量上限、關注上限、訪客保留天數、每個帳號的票券紀錄上限 |
 
 以下保護是固定的，不在設定檔中：
 

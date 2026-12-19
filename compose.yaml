@@ -9,6 +9,8 @@ services:
       - "127.0.0.1:8070:8070"   # localhost only; Tailscale Funnel forwards public traffic
     environment:
       DD_PUBLIC_URL: ${DD_PUBLIC_URL:-https://your-machine.your-tailnet.ts.net:8443}   # set in .env
+      DD_GOOGLE_CLIENT_ID: ${DD_GOOGLE_CLIENT_ID:-}           # optional Google sign-in, set in .env
+      DD_GOOGLE_CLIENT_SECRET: ${DD_GOOGLE_CLIENT_SECRET:-}
     volumes:
       - ./data:/app/data        # accounts, follow lists and cache
     read_only: true

@@ -11,7 +11,8 @@ A clean way to view [Eventernote](https://www.eventernote.com/). See the events 
 - **Events by artists you follow**: one timeline for everyone you follow. Filter by artist, year, month or keyword. Events you're attending and same-day clashes are marked.
 - **Favorites sync**: artists you add to or remove from your Eventernote favorites update automatically. You can also search for other artists and follow them here.
 - **Attended events**: the events you've attended and how many times you've seen each artist you follow. It shows this year by default, and you can switch to all time, a year, or a month.
-- **No sign-up**: enter an Eventernote ID to start. Create an account later if you want to use it on other devices.
+- **Ticket records**: once logged in to an account, record the seat, price and notes for events in My events and Attended. The Attended page shows the ticket total for the period, and you can download everything as CSV.
+- **No sign-up**: enter an Eventernote ID to start. Create an account or sign in with Google later if you want to use it on other devices.
 - **Three languages**: Traditional Chinese, Japanese and English. It follows your browser's language, and you can switch manually.
 
 Data comes from Eventernote's public pages, so no Eventernote password is needed. This site is view-only: register for events on Eventernote.
@@ -39,6 +40,17 @@ docker compose exec dd-monitor python server.py link admin   # prints a link for
 
 Open the link, set a password, and log in as `admin`.
 
+### Google sign-in (optional)
+
+Without this, the Google button doesn't appear and everything else works as usual.
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create a project and open "Google Auth Platform".
+2. Under "Branding", enter an app name and support email. Under "Audience", choose "External" and click "Publish app" to move it to production. It only uses the `openid` and `email` scopes needed for sign-in, so Google doesn't need to verify it. While it stays in "Testing", only the test users you add can sign in.
+3. Under "Clients", click "Create client", choose "Web application", and add `DD_PUBLIC_URL` + `/auth/google/callback` as an authorized redirect URI, for example `https://your-machine.your-tailnet.ts.net:8443/auth/google/callback`.
+4. Put the client ID and secret in `.env` as `DD_GOOGLE_CLIENT_ID` and `DD_GOOGLE_CLIENT_SECRET`, then run `docker compose up -d`.
+
+This site only receives the Google account's ID and email address, and the email is shown only in that person's own settings.
+
 ## Day-to-day tasks
 
 | Task | Command or steps |
@@ -49,7 +61,7 @@ Open the link, set a password, and log in as `admin`.
 | Invite a friend | Log in as admin → "Settings & follows" → "Create invite link" |
 | A user forgot their password | Click "Reset password" in the same place and send them the link |
 | The admin password is lost | `docker compose exec dd-monitor python server.py link admin` |
-| Back up | Copy `data/dd.sqlite3`. `data/cache/` doesn't need backing up |
+| Back up | Copy `data/dd.sqlite3`, which holds accounts, lists and ticket records. `data/cache/` doesn't need backing up |
 | Stop public access | `sudo tailscale funnel --https=8443 off`. Don't use `reset`, which also turns off Funnel for your other services |
 
 ## Accounts
@@ -58,8 +70,11 @@ Open the link, set a password, and log in as `admin`.
 |---|---|---|
 | Guest | Enter an Eventernote ID | Works only on that device. Deleted after a long time without a visit |
 | Self-registered | A guest clicks "Create account" | Keeps the existing list and can log in on several devices |
+| Google | Click "Sign in with Google" | Counts toward the self-registered limit. A guest who signs in with Google keeps their list; existing accounts can link Google in "Settings & follows" |
 | Invited | The admin's invite link | Has a request allowance separate from guests and self-registered accounts, so it isn't affected when strangers use theirs up |
 | Admin | Created on first start | Can invite people, reset passwords, delete accounts and view request counts |
+
+Guests can't record tickets. Log in with any kind of account to use it.
 
 ## Rate limit settings
 
@@ -80,7 +95,7 @@ Then run `docker compose restart`. If a name is misspelled or a value is invalid
 | `[eventernote]` | Requests to Eventernote: spacing, daily limit, queue limits, and allowances per user and for guests |
 | `[cache]` | How long the shared cache lasts, and how new data must be for "Refresh" to skip refetching it |
 | `[requests]` | Requests to this site: connections, rates per IP and per account, and login and guest-creation attempts |
-| `[accounts]` | Limits on each account type, the follow limit, and how long guests are kept |
+| `[accounts]` | Limits on each account type, the follow limit, how long guests are kept, and ticket records per account |
 
 These protections are fixed and aren't in the config file:
 

@@ -4,8 +4,11 @@
   python server.py              start the server
   python server.py link NAME    print a set-password link for that account
 
-Environment: DD_HOST (default 127.0.0.1), DD_PORT (default 8070), DD_PUBLIC_URL (public URL used in links)
+Environment: DD_HOST (default 127.0.0.1), DD_PORT (default 8070), DD_PUBLIC_URL (public URL used in links),
+DD_GOOGLE_CLIENT_ID and DD_GOOGLE_CLIENT_SECRET (turn on Google sign-in)
 """
+import csv
+import io
 import ipaddress
 import json
 import math
@@ -19,9 +22,10 @@ import traceback
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 import eventernote as en
+import google_auth as ga
 import store
 from limits import Limiter
 from settings import C, OVERRIDE
@@ -31,6 +35,9 @@ HOST = os.environ.get("DD_HOST", "127.0.0.1")
 PORT = int(os.environ.get("DD_PORT", "8070"))
 PUBLIC_URL = os.environ.get("DD_PUBLIC_URL", f"http://127.0.0.1:{PORT}").rstrip("/")
 COOKIE = "dd_session"
+OAUTH_COOKIE = "dd_oauth"
+GOOGLE_REDIRECT = PUBLIC_URL + "/auth/google/callback"
+CURRENCIES = ("JPY", "TWD", "USD", "KRW", "HKD", "CNY", "EUR")
 MAX_BODY = 16 * 1024
 # See config.default.toml for what each value means
 _req, _acc = C["requests"], C["accounts"]
@@ -39,6 +46,7 @@ MAX_INVITED = _acc["max_invited"]
 MAX_REGISTERED = _acc["max_registered"]
 MAX_GUESTS = _acc["max_guests"]
 MAX_FOLLOWS = _acc["max_follows"]
+MAX_TICKETS = _acc["max_tickets"]
 
 ip_limit = Limiter(**_req["per_ip"])
 user_limit = Limiter(**_req["per_account"])
@@ -72,6 +80,47 @@ def check_new_account(name, password):
 def check_password(password):
     if not 8 <= len(password) <= 128:
         raise en.FetchError("bad_password", 400)
+
+
+def parse_ticket(body):
+    """Validate a ticket from the browser. All-empty details mean "delete" and return None for them."""
+    bad = en.FetchError("bad_ticket", 400)
+    event_id, date = int(body["id"]), str(body.get("date") or "")
+    seat, memo = str(body.get("seat") or "").strip(), str(body.get("memo") or "").strip()
+    currency, price = str(body.get("currency") or "JPY"), body.get("price")
+    if event_id <= 0 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) or len(seat) > 60 or len(memo) > 500:
+        raise bad
+    if currency not in CURRENCIES:
+        raise bad
+    if price in (None, ""):
+        price = None
+    else:
+        if isinstance(price, bool):
+            raise bad
+        try:
+            price = float(price)
+        except (TypeError, ValueError):
+            raise bad
+        if not 0 <= price <= 100_000_000:  # also rejects NaN
+            raise bad
+        price = round(price, 2)
+    ticket = {"id": event_id, "title": str(body.get("title") or "")[:200], "date": date,
+              "seat": seat, "price": price, "currency": currency, "memo": memo}
+    return ticket, not seat and not memo and price is None
+
+
+def tickets_csv(uid):
+    def cell(text):
+        # Keep spreadsheets from running text as a formula
+        return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["date", "title", "seat", "price", "currency", "memo", "url"])
+    for t in store.tickets(uid):
+        price = "" if t["price"] is None else (int(t["price"]) if t["price"] == int(t["price"]) else t["price"])
+        w.writerow([t["date"], cell(t["title"]), cell(t["seat"]), price, t["currency"], cell(t["memo"]),
+                    f"{en.BASE}/events/{t['id']}"])
+    return ("\ufeff" + out.getvalue()).encode()  # the BOM makes Excel read it as UTF-8
 
 
 class Server(ThreadingHTTPServer):
@@ -118,11 +167,29 @@ class Handler(BaseHTTPRequestHandler):
             return ""
         return got.value if got else ""
 
-    def cookie(self, token, age=store.SESSION_AGE):
+    def cookie(self, token, age=store.SESSION_AGE, name=COOKIE, path="/"):
         secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
-        return f"{COOKIE}={token}; Path=/; Max-Age={age}; HttpOnly; SameSite=Lax{secure}"
+        return f"{name}={token}; Path={path}; Max-Age={age}; HttpOnly; SameSite=Lax{secure}"
 
-    def reply(self, data, status=200, ctype="application/json; charset=utf-8", cookie=None, retry_after=None):
+    def oauth_state(self):
+        try:
+            got = SimpleCookie(self.headers.get("Cookie", "")).get(OAUTH_COOKIE)
+        except CookieError:
+            return ""
+        return got.value if got else ""
+
+    def redirect(self, location, cookies=()):
+        self.send_response(302)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        for c in cookies:
+            self.send_header("Set-Cookie", c)
+        self.end_headers()
+
+    def reply(self, data, status=200, ctype="application/json; charset=utf-8", cookie=None, retry_after=None,
+              headers=None):
         body = data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode()
         self.send_response(status)
         self.send_header("Content-Type", ctype)
@@ -136,6 +203,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Set-Cookie", cookie)
         if retry_after:
             self.send_header("Retry-After", str(retry_after))
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
@@ -182,9 +251,18 @@ class Handler(BaseHTTPRequestHandler):
             return en.Who("ip:" + self.client_ip(), True)
         return en.Who(user["id"], not user["invited"])
 
+    def account_user(self):
+        """Signed-in accounts only: guests get account_required."""
+        user = self.current_user()
+        if user["guest"]:
+            raise en.FetchError("account_required", 403)
+        return user
+
     def config(self, user, **extra):
         return {"name": user["name"], "guest": bool(user["guest"]), "admin": bool(user["admin"]), "user": user["en_user"],
-                "actors": store.follows(user["id"]), "today": en.today_jst(), **extra}
+                "actors": store.follows(user["id"]), "today": en.today_jst(), "google": ga.ENABLED,
+                "googleLinked": bool(user.get("google_sub")), "googleEmail": user.get("google_email") or "",
+                "hasPassword": bool(user["pw"]), **extra}
 
     # ---- routes ----
 
@@ -204,6 +282,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply((STATIC / "i18n.js").read_bytes(), ctype="text/javascript; charset=utf-8")
         if url.path == "/join":
             return self.page("login.html")
+        if url.path == "/auth/google":
+            return self.google_flow(lambda: self.google_start(q))
+        if url.path == "/auth/google/callback":
+            return self.google_flow(lambda: self.google_callback(q))
+        if url.path == "/api/public":
+            return self.reply({"google": ga.ENABLED})
         if url.path == "/":
             token = self.token()
             if not store.session_user(token):
@@ -234,6 +318,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({"actors": en.search_actors(keyword, who)})
         if url.path == "/api/admin":
             return self.reply({"users": store.list_users(), "stats": {**en.stats(), **store.counts()}})
+        if url.path in ("/api/tickets", "/api/tickets.csv") and user["guest"]:
+            raise en.FetchError("account_required", 403)
+        if url.path == "/api/tickets":
+            return self.reply({"tickets": store.tickets(uid)})
+        if url.path == "/api/tickets.csv":
+            return self.reply(tickets_csv(uid), ctype="text/csv; charset=utf-8",
+                              headers={"Content-Disposition": 'attachment; filename="dd-monitor-tickets.csv"'})
         raise en.FetchError("not_found", 404)
 
     def post(self):
@@ -287,10 +378,80 @@ class Handler(BaseHTTPRequestHandler):
             if target is not None and all(u["id"] != target for u in store.list_users()):
                 raise en.FetchError("no_account", 404)
             return self.reply({"token": store.new_invite(target)})
+        if self.path in ("/api/ticket", "/api/google/unlink") and user["guest"]:
+            raise en.FetchError("account_required", 403)
+        if self.path == "/api/ticket":
+            ticket, empty = parse_ticket(body)
+            if empty:
+                store.delete_ticket(uid, ticket["id"])
+                return self.reply({"deleted": ticket["id"]})
+            if not store.save_ticket(uid, ticket, MAX_TICKETS):
+                raise en.FetchError("ticket_limit", 400, n=MAX_TICKETS)
+            return self.reply({"ticket": ticket})
+        if self.path == "/api/google/unlink":
+            if not store.unlink_google(uid):
+                raise en.FetchError("need_password", 400)
+            return self.reply(self.config(store.session_user(self.token())))
         if self.path == "/api/admin/delete":
             store.delete_user(int(body["id"]))
             return self.reply({"ok": True})
         raise en.FetchError("not_found", 404)
+
+    # ---- Google sign-in ----
+
+    def google_flow(self, fn):
+        """Browser navigations, so failures go back to the page as ?google_error=code instead of JSON."""
+        try:
+            fn()
+        except (en.FetchError, ga.AuthError) as e:
+            self.redirect("/?google_error=" + quote(e.code), [self.cookie("", 0, OAUTH_COOKIE, "/auth/")])
+
+    def google_start(self, q):
+        if not ga.ENABLED:
+            raise ga.AuthError("google_disabled")
+        check(login_ip_limit.take(self.client_ip()), "too_many_tries")
+        uid = None
+        if q.get("mode") == "link":
+            uid = self.account_user()["id"]
+        state, url = ga.start(GOOGLE_REDIRECT, link=uid)
+        self.redirect(url, [self.cookie(state, ga.STATE_AGE, OAUTH_COOKIE, "/auth/")])
+
+    def google_callback(self, q):
+        if not ga.ENABLED:
+            raise ga.AuthError("google_disabled")
+        state = self.oauth_state()
+        # The state must match this browser's cookie, so nobody can log you in to their account
+        if not state or q.get("state") != state:
+            raise ga.AuthError("google_expired")
+        if "code" not in q:
+            ga.cancel(state)
+            raise ga.AuthError("google_cancelled")
+        info, account = ga.finish(state, q["code"], GOOGLE_REDIRECT)
+        clear = self.cookie("", 0, OAUTH_COOKIE, "/auth/")
+        current = store.session_user(self.token())
+        owner = store.google_user(account["sub"])
+        if info["link"]:
+            if not current or current["id"] != info["link"]:
+                raise ga.AuthError("google_expired")
+            if owner not in (None, current["id"]):
+                raise ga.AuthError("google_in_use")
+            try:
+                store.link_google(current["id"], account["sub"], account["email"])
+            except sqlite3.IntegrityError:
+                raise ga.AuthError("google_in_use")
+            return self.redirect("/?google=linked", [clear])
+        guest_id = current["id"] if current and current["guest"] else None
+        if owner:
+            store.set_google_email(owner, account["email"])
+            if guest_id:  # this browser's guest list is replaced by the account's own list
+                store.end_session(self.token())
+                store.delete_user(guest_id)
+            uid = owner
+        else:
+            if store.counts()["registered"] >= MAX_REGISTERED:
+                raise en.FetchError("accounts_full", 400)
+            uid = store.google_signup(account["sub"], account["email"], guest_id)
+        self.redirect("/", [clear, self.cookie(store.new_session(uid))])
 
     def guest(self, body):
         name = parse_en_user(body["user"])

@@ -19,7 +19,7 @@ form,form div{grid-template-columns:minmax(0,1fr)}
 form div{display:grid;gap:4px}
 input,button,select{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit}
 button{background:var(--acc);color:var(--on);border-color:var(--acc);cursor:pointer}button:disabled{opacity:.6}
-form[hidden]{display:none}.alt{background:none;color:var(--acc);border:0;padding:4px}.hint{font-size:13.5px;opacity:.75}
+form[hidden]{display:none}.google{display:block;text-align:center;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;text-decoration:none}.google[hidden]{display:none}.google:hover{border-color:var(--acc)}.alt{background:none;color:var(--acc);border:0;padding:4px}.hint{font-size:13.5px;opacity:.75}
 p{margin:0;color:var(--warn);min-height:1.5em}
 </style>
 </head>
@@ -30,6 +30,7 @@ p{margin:0;color:var(--warn);min-height:1.5em}
   <div><label for="en" data-t="enLabel"></label><input id="en" autocapitalize="none" autocomplete="off" spellcheck="false" required></div>
   <button id="start" data-t="start"></button>
   <div class="hint" data-t="startHint"></div>
+  <a class="google" href="/auth/google" hidden data-t="googleLogin"></a>
   <button type="button" class="alt" id="toLogin" data-t="toLogin"></button>
   <p id="gErr" role="alert"></p>
 </form>
@@ -38,6 +39,7 @@ p{margin:0;color:var(--warn);min-height:1.5em}
   <div id="nameBox"><label for="name" data-t="name"></label><input id="name" name="username" autocomplete="username" autocapitalize="none" maxlength="24" required></div>
   <div><label for="pw" data-t="password"></label><input id="pw" type="password" autocomplete="current-password" required></div>
   <button id="go" data-t="login"></button>
+  <a class="google" href="/auth/google" hidden data-t="googleLogin"></a>
   <button type="button" class="alt" id="toGuest" data-t="toGuest"></button>
   <p id="err" role="alert"></p>
 </form>
@@ -56,6 +58,17 @@ async function post(path, body) {
 }
 function show(login) { $('f').hidden = !login; $('g').hidden = login; $(login ? 'name' : 'en').focus(); }
 $('toLogin').onclick = () => show(true);
+// Show "Sign in with Google" only if the server has it turned on, and never on invite links
+if (location.pathname !== '/join') fetch('/api/public').then(r => r.json()).then(d => {
+  if (d.google) for (const a of document.querySelectorAll('.google')) a.hidden = false;
+}).catch(() => {});
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('google_error')) {
+    $('gErr').textContent = $('err').textContent = errorText({error: q.get('google_error')});
+    history.replaceState(null, '', location.pathname);
+  }
+}
 $('toGuest').onclick = () => show(false);
 $('g').onsubmit = async ev => {
   ev.preventDefault();
