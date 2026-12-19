@@ -6,8 +6,7 @@
 <title>DD Monitor</title>
 <script src="/i18n.js"></script>
 <style>
-:root{color-scheme:light dark;--bg:#f5f6f4;--card:#fff;--ink:#1d2421;--mute:#65706b;--line:#dfe3e0;--acc:#0b6e55;--soft:#dff0e9;--warn:#9a4b00}
-@media(prefers-color-scheme:dark){:root{--bg:#131715;--card:#1c211f;--ink:#e6ebe8;--mute:#98a49e;--line:#303834;--acc:#66cdaa;--soft:#1f3a31;--warn:#f0a860}}
+:root{color-scheme:light;--bg:#f3f5f7;--card:#fff;--ink:#1f2933;--mute:#5f6b78;--line:#dde3e9;--acc:#026aa7;--sky:#38bdf8;--soft:#e3f3fd;--warn:#9a4b00}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Noto Sans TC","Noto Sans JP",sans-serif}
@@ -35,13 +34,13 @@ h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}
 .langbox{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}.langbox select{color:var(--ink)}
 #history{margin-top:40px;border-top:1px solid var(--line);padding-top:18px}
 .hrow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0}
-.hrow span{overflow-wrap:anywhere}.hbar{height:8px;border-radius:4px;background:var(--acc);min-width:2px}
+.hrow span{overflow-wrap:anywhere}.hbar{height:8px;border-radius:4px;background:var(--sky);min-width:2px}
 .hrow .mute{white-space:nowrap;text-align:right}
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chip{border-radius:20px;padding:2px 11px;font-size:13.5px}.chip[aria-pressed=true]{background:var(--soft);border-color:var(--acc);color:var(--acc)}
-dialog{width:min(520px,92vw);border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px}
+dialog{width:min(520px,92vw);border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:20px}
 dialog::backdrop{background:#0007}
 dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dialog form input{flex:1;min-width:0}
 .row{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}.row span:first-child{flex:1;min-width:0}
