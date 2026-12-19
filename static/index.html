@@ -15,12 +15,14 @@ a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
 button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 11px}
 button{cursor:pointer}button:hover{border-color:var(--acc)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.wrap{max-width:1180px;margin:auto;padding:20px 16px 60px}
+.wrap{max-width:900px;margin:auto;padding:20px 16px 60px}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
 h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}
 .mute{color:var(--mute);font-size:13px}.err{color:var(--warn);font-size:14px}
-.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
-@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:4px;box-shadow:inset 0 -1px var(--line);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.tabs a{padding:9px 14px;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
+.tabs a:hover{color:var(--ink);text-decoration:none}.tabs a[aria-selected=true]{color:var(--acc);border-color:var(--sky)}
+.tabs .n{font-weight:400;font-size:12.5px;margin-left:5px;background:var(--soft);color:var(--acc);border-radius:9px;padding:0 6px}
 .head{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
 .day{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding:12px 0}
 .date b{display:block;font-size:17px;line-height:1.25;font-variant-numeric:tabular-nums}
@@ -32,7 +34,6 @@ h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}
 .tag{display:inline-block;background:var(--soft);color:var(--acc);border-radius:5px;padding:0 7px;font-size:12.5px;margin:4px 5px 0 0}
 .tag.warn{background:none;color:var(--warn);border:1px solid}
 .langbox{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}.langbox select{color:var(--ink)}
-#history{margin-top:40px;border-top:1px solid var(--line);padding-top:18px}
 .hrow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0}
 .hrow span{overflow-wrap:anywhere}.hbar{height:8px;border-radius:4px;background:var(--sky);min-width:2px}
 .hrow .mute{white-space:nowrap;text-align:right}
@@ -57,22 +58,26 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
     <button id="open" data-t="settings"></button>
   </header>
   <div class="bar" id="guestBar" hidden><span class="mute" style="flex:1;min-width:220px" data-t="guestNote"></span><button id="toReg" data-t="createAccount"></button></div>
-  <div class="cols">
-    <section>
-      <div class="head"><h2 data-t="myEvents"></h2><span class="mute" id="mineInfo"></span></div>
-      <div id="mine"></div>
-    </section>
-    <section>
-      <div class="head"><h2 data-t="followedEvents"></h2><span class="mute" id="feedInfo"></span></div>
-      <div class="bar">
-        <input id="filter" type="search" data-t-ph="filterHint" data-t-aria="filterHint">
-        <select id="range" data-t-aria="range"><option value="30" data-t="within" data-n="30"></option><option value="90" data-t="within" data-n="90" selected></option><option value="9999" data-t="all"></option></select>
-      </div>
-      <div class="chips" id="chips"></div>
-      <div id="feed"></div>
-    </section>
-  </div>
-  <section id="history" hidden>
+  <nav class="tabs" role="tablist">
+    <a href="#mine" role="tab" id="tab-mine" aria-controls="page-mine"><span data-t="tabMine"></span><span class="n" id="mineN" hidden></span></a>
+    <a href="#feed" role="tab" id="tab-feed" aria-controls="page-feed"><span data-t="tabFeed"></span><span class="n" id="feedN" hidden></span></a>
+    <a href="#history" role="tab" id="tab-history" aria-controls="page-history"><span data-t="tabHistory"></span></a>
+  </nav>
+  <section id="page-mine" role="tabpanel" aria-labelledby="tab-mine">
+    <div class="head"><h2 data-t="myEvents"></h2><span class="mute" id="mineInfo"></span></div>
+    <div class="bar"><select id="minePeriod" data-t-aria="range"></select></div>
+    <div id="mine"></div>
+  </section>
+  <section id="page-feed" role="tabpanel" aria-labelledby="tab-feed">
+    <div class="head"><h2 data-t="followedEvents"></h2><span class="mute" id="feedInfo"></span></div>
+    <div class="bar">
+      <input id="filter" type="search" data-t-ph="filterHint" data-t-aria="filterHint">
+      <select id="feedPeriod" data-t-aria="range"></select>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div id="feed"></div>
+  </section>
+  <section id="page-history" role="tabpanel" aria-labelledby="tab-history">
     <div class="head"><h2 data-t="history"></h2><span class="mute" id="historyInfo"></span></div>
     <div id="historyList"></div>
     <p class="mute" data-t="historyNote"></p>
@@ -111,6 +116,7 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
 <script>
 const $ = id => document.getElementById(id);
 applyI18n();
+$('minePeriod').dataset.default = 'all'; $('feedPeriod').dataset.default = 'd90';
 const SITE = 'https://www.eventernote.com';
 let cfg = {user: '', actors: [], today: ''}, history = null, historyErr = '', mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
 
@@ -173,17 +179,52 @@ function timeline(box, events, tagsOf) {
 }
 const note = (box, text, cls = 'mute') => box.replaceChildren(el('p', {className: cls, textContent: text}));
 
+// 分頁：網址 #mine / #feed / #history，可用上一頁切回
+const PAGES = ['mine', 'feed', 'history'];
+function showPage() {
+  const cur = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'mine';
+  for (const p of PAGES) { $('page-' + p).hidden = p !== cur; $('tab-' + p).setAttribute('aria-selected', p === cur); }
+}
+addEventListener('hashchange', showPage);
+
+// 期間選單：全部、N 天內，以及資料裡出現的年份與月份
+const inPeriod = (v, d) => v === 'all' || (v[0] === 'd' ? daysTo(d) <= +v.slice(1)
+  : d.startsWith(v.slice(1)));
+function periodMenu(sel, dates) {
+  const cur = sel.value || sel.dataset.default, months = new Set(dates.map(d => d.slice(0, 7)));
+  if (cur[0] === 'm') months.add(cur.slice(1));  // 資料還沒載完時保留目前的選擇
+  if (cur[0] === 'y') months.add(cur.slice(1) + '-00');
+  const key = [...months].sort().join();
+  if (sel.dataset.key !== key || !sel.options.length) {
+    sel.dataset.key = key;
+    const years = new Map();
+    for (const m of [...months].sort()) {
+      const y = m.slice(0, 4);
+      if (!years.has(y)) years.set(y, [new Option(t('wholeYear', {y: fmt(y + '-01-01', {year: 'numeric'})}), 'y' + y)]);
+      if (!m.endsWith('-00')) years.get(y).push(new Option(fmt(m + '-01', {year: 'numeric', month: 'long'}), 'm' + m));
+    }
+    sel.replaceChildren(new Option(t('all'), 'all'), new Option(t('within', {n: 30}), 'd30'), new Option(t('within', {n: 90}), 'd90'),
+      ...[...years].map(([y, opts]) => { const g = el('optgroup', {label: y}); g.append(...opts); return g; }));
+    sel.value = cur;
+  }
+  return sel.value;
+}
+
 function render() {
   const names = new Map(cfg.actors.map(a => [a.id, a.name]));
   $('guestBar').hidden = $('reg').hidden = !cfg.guest;
   $('who').textContent = cfg.guest ? t('guest') : t('loggedInAs', cfg);
   // 我的活動
-  $('mineInfo').textContent = mine ? t('eventCount', {n: mine.events.length}) : '';
+  const mp = periodMenu($('minePeriod'), mine?.events.map(e => e.date) || []);
+  const mineShown = (mine?.events || []).filter(e => inPeriod(mp, e.date));
+  $('mineInfo').textContent = mine ? t('eventCount', {n: mineShown.length}) : '';
+  $('mineN').hidden = !mine; $('mineN').textContent = mine?.events.length ?? '';
   if (!cfg.user) note($('mine'), t('needId'));
   else if (mineErr) note($('mine'), mineErr, 'err');
   else if (!mine) note($('mine'), t('loading'));
   else if (!mine.events.length) note($('mine'), t('noMyEvents'));
-  else timeline($('mine'), mine.events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: a.name})));
+  else if (!mineShown.length) note($('mine'), t('noMatch'));
+  else timeline($('mine'), mineShown, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: a.name})));
 
   // 關注藝人：合併同一場活動
   const merged = new Map();
@@ -191,8 +232,9 @@ function render() {
     if (!merged.has(e.id)) merged.set(e.id, {...e, by: []});
     merged.get(e.id).by.push(a.id);
   }
-  const kw = $('filter').value.trim().toLowerCase(), range = +$('range').value;
-  const inRange = [...merged.values()].filter(e => daysTo(e.date) <= range);
+  const kw = $('filter').value.trim().toLowerCase(), all = [...merged.values()];
+  const fp = periodMenu($('feedPeriod'), all.map(e => e.date));
+  const inRange = all.filter(e => inPeriod(fp, e.date));
   const shown = inRange.filter(e => (only == null || e.by.includes(only)) &&
       (!kw || [e.title, e.place, ...e.actors.map(a => a.name)].join(' ').toLowerCase().includes(kw)))
     .sort((a, b) => (a.date + (a.start || a.open || '99')).localeCompare(b.date + (b.start || b.open || '99')));
@@ -205,6 +247,7 @@ function render() {
   }));
   const loading = cfg.actors.filter(a => !feeds[a.id] && !errors[a.id]).length;
   $('feedInfo').textContent = cfg.actors.length ? t('eventCount', {n: shown.length}) : '';
+  $('feedN').hidden = !cfg.actors.length || !!loading; $('feedN').textContent = all.length;
   const joined = new Set(mine?.events.map(e => e.id)), busy = new Set(mine?.events.map(e => e.date));
   if (!cfg.actors.length) note($('feed'), t('noFollows'));
   else if (!shown.length) note($('feed'), loading ? t('loading') : t('noMatch'));
@@ -220,9 +263,12 @@ function render() {
   $('following').replaceChildren(...cfg.actors.map(a => el('div', {className: 'row'},
     el('span', {}, a.name + ' ', a.source === 'en' && el('span', {className: 'mute', textContent: '★', title: t('fromEventernote')})),
     el('button', {textContent: t('unfollow'), onclick: () => act(async () => { await setCfg(await api('unfollow', {id: a.id})); if (only === a.id) only = null; })}))));
+  renderHistory();
 }
 function renderHistory() {
-  $('history').hidden = !cfg.user || !cfg.actors.length;
+  $('historyInfo').textContent = '';
+  if (!cfg.user) return note($('historyList'), t('needId'));
+  if (!cfg.actors.length) return note($('historyList'), t('noFollows'));
   if (historyErr) return note($('historyList'), historyErr, 'err');
   if (!history) return note($('historyList'), t('loading'));
   $('historyInfo').textContent = t('historyTotal', {n: history.total}) + (history.truncated ? t('historyTruncated', {n: history.total}) : '');
@@ -278,7 +324,7 @@ $('regForm').onsubmit = ev => {
 };
 $('close').onclick = () => $('dlg').close();
 $('refresh').onclick = async () => { try { cfg = await api('config'); load(true); } catch (e) { $('status').textContent = e.message; } };
-$('filter').oninput = $('range').onchange = render;
+$('filter').oninput = $('minePeriod').onchange = $('feedPeriod').onchange = render;
 $('userForm').onsubmit = ev => {
   ev.preventDefault();
   busy(ev.target, () => act(async () => { await setCfg(await api('user', {user: $('user').value})); mine = null; $('user').value = cfg.user; if (cfg.skipped) $('dlgErr').textContent = t('skipped', {n: cfg.skipped}); }));
@@ -320,6 +366,7 @@ async function loadAdmin() {
 $('invite').onclick = () => tryDo(() => showLink(null, t('inviteNote')));
 $('copy').onclick = () => { $('link').select(); navigator.clipboard?.writeText($('link').value); };
 $('logout').onclick = () => (!cfg.guest || confirm(t('confirmGuestLogout'))) && tryDo(async () => { await api('logout', {}); location.reload(); });
+showPage();
 (async () => {
   try { cfg = await api('config'); await load(); } catch (e) { $('status').textContent = e.message; }
 })();

@@ -6,10 +6,11 @@ A clean way to view [Eventernote](https://www.eventernote.com/). See the events 
 
 ## Features
 
-- **My events**: upcoming events you registered for on Eventernote, with a countdown, door and start times, and the venue.
-- **Events by artists you follow**: one timeline for everyone you follow. Filter by artist, time range or keyword. Events you're attending and same-day clashes are marked.
+- **Three tabs**: My events, Following and Attended each have their own page. The URL keeps the current tab (`#mine`, `#feed`, `#history`).
+- **My events**: upcoming events you registered for on Eventernote, with a countdown, door and start times, and the venue. Filter by year or month.
+- **Events by artists you follow**: one timeline for everyone you follow. Filter by artist, year, month, the next 30 or 90 days, or keyword. Events you're attending and same-day clashes are marked.
 - **Favorites sync**: artists you add to or remove from your Eventernote favorites update automatically. You can also search for other artists and follow them here.
-- **Attendance stats**: the bottom of the page shows how many events you've attended for each artist you follow.
+- **Attendance stats**: the Attended tab shows how many events you've attended for each artist you follow.
 - **No sign-up**: enter an Eventernote ID to start. Create an account later if you want to use it on other devices.
 - **Three languages**: Traditional Chinese, Japanese and English. It follows your browser's language, and you can switch manually.
 
