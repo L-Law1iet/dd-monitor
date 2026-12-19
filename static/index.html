@@ -17,7 +17,7 @@ button{cursor:pointer}button:hover{border-color:var(--acc)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:900px;margin:auto;padding:20px 16px 60px}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
-h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}
+h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}h3{font-size:14.5px;margin:18px 0 6px}
 .mute{color:var(--mute);font-size:13px}.err{color:var(--warn);font-size:14px}
 .tabs{display:flex;gap:4px;box-shadow:inset 0 -1px var(--line);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
 .tabs a{padding:9px 14px;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
@@ -36,7 +36,7 @@ h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}
 .langbox{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}.langbox select{color:var(--ink)}
 .hrow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0}
 .hrow span{overflow-wrap:anywhere}.hbar{height:8px;border-radius:4px;background:var(--sky);min-width:2px}
-.hrow .mute{white-space:nowrap;text-align:right}
+.hrow .mute{white-space:nowrap;text-align:right}#historyEvents{margin-top:10px}
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -79,8 +79,14 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
   </section>
   <section id="page-history" role="tabpanel" aria-labelledby="tab-history">
     <div class="head"><h2 data-t="history"></h2><span class="mute" id="historyInfo"></span></div>
-    <div id="historyList"></div>
+    <div class="bar"><select id="historyPeriod" data-t-aria="range"></select></div>
+    <div id="historyMsg"></div>
     <p class="mute" data-t="historyNote"></p>
+    <div id="historyBody">
+      <h3 data-t="historyByArtist"></h3>
+      <div id="historyList"></div>
+      <div id="historyEvents"></div>
+    </div>
   </section>
 </div>
 <dialog id="dlg" aria-labelledby="dlgT">
@@ -116,7 +122,8 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
 <script>
 const $ = id => document.getElementById(id);
 applyI18n();
-$('minePeriod').dataset.default = 'all'; $('feedPeriod').dataset.default = 'd90';
+$('minePeriod').dataset.default = $('feedPeriod').dataset.default = 'all';
+$('historyPeriod').dataset.desc = '1';
 const SITE = 'https://www.eventernote.com';
 let cfg = {user: '', actors: [], today: ''}, history = null, historyErr = '', mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
 
@@ -146,7 +153,7 @@ async function patient(path, alive, body) {
 }
 const fmt = (d, opt) => new Date(d).toLocaleDateString(LOCALE, {timeZone: 'UTC', ...opt});
 const daysTo = d => Math.round((Date.parse(d) - Date.parse(cfg.today)) / 864e5);
-const rel = n => n === 0 ? t('today') : n === 1 ? t('tomorrow') : t('inDays', {n});
+const rel = n => n === 0 ? t('today') : n === 1 ? t('tomorrow') : n === -1 ? t('yesterday') : n < -30 ? '' : n < 0 ? t('daysAgo', {n: -n}) : t('inDays', {n});
 
 function card(e, tags) {
   const time = [e.open && t('open', {t: e.open}), e.start && t('startAt', {t: e.start})].filter(Boolean).join('・');
@@ -170,7 +177,7 @@ function timeline(box, events, tagsOf) {
       const n = daysTo(date);
       evs = el('div', {className: 'evs'});
       out.push(el('div', {className: 'day'},
-        el('div', {className: 'date' + (n <= 7 ? ' soon' : '')}, el('b', {textContent: fmt(date, {month: LOCALE === 'en-US' ? 'short' : 'numeric', day: 'numeric'})}),
+        el('div', {className: 'date' + (n >= 0 && n <= 7 ? ' soon' : '')}, el('b', {textContent: fmt(date, {month: LOCALE === 'en-US' ? 'short' : 'numeric', day: 'numeric'})}),
           el('span', {className: 'mute', textContent: t('weekday', {d: fmt(date, {weekday: 'short'})})}), el('div', {className: 'mute', textContent: rel(n)})), evs));
     }
     evs.append(card(e, tagsOf(e)));
@@ -187,9 +194,8 @@ function showPage() {
 }
 addEventListener('hashchange', showPage);
 
-// 期間選單：全部、N 天內，以及資料裡出現的年份與月份
-const inPeriod = (v, d) => v === 'all' || (v[0] === 'd' ? daysTo(d) <= +v.slice(1)
-  : d.startsWith(v.slice(1)));
+// 期間選單：全部，以及資料裡出現的年份與月份
+const inPeriod = (v, d) => v === 'all' || d.startsWith(v.slice(1));
 function periodMenu(sel, dates) {
   const cur = sel.value || sel.dataset.default, months = new Set(dates.map(d => d.slice(0, 7)));
   if (cur[0] === 'm') months.add(cur.slice(1));  // 資料還沒載完時保留目前的選擇
@@ -197,13 +203,14 @@ function periodMenu(sel, dates) {
   const key = [...months].sort().join();
   if (sel.dataset.key !== key || !sel.options.length) {
     sel.dataset.key = key;
-    const years = new Map();
-    for (const m of [...months].sort()) {
+    const years = new Map(), order = [...months].sort();
+    if (sel.dataset.desc) order.reverse();  // 參加紀錄由新到舊
+    for (const m of order) {
       const y = m.slice(0, 4);
       if (!years.has(y)) years.set(y, [new Option(t('wholeYear', {y: fmt(y + '-01-01', {year: 'numeric'})}), 'y' + y)]);
       if (!m.endsWith('-00')) years.get(y).push(new Option(fmt(m + '-01', {year: 'numeric', month: 'long'}), 'm' + m));
     }
-    sel.replaceChildren(new Option(t('all'), 'all'), new Option(t('within', {n: 30}), 'd30'), new Option(t('within', {n: 90}), 'd90'),
+    sel.replaceChildren(new Option(t('all'), 'all'),
       ...[...years].map(([y, opts]) => { const g = el('optgroup', {label: y}); g.append(...opts); return g; }));
     sel.value = cur;
   }
@@ -267,14 +274,24 @@ function render() {
 }
 function renderHistory() {
   $('historyInfo').textContent = '';
-  if (!cfg.user) return note($('historyList'), t('needId'));
-  if (!cfg.actors.length) return note($('historyList'), t('noFollows'));
-  if (historyErr) return note($('historyList'), historyErr, 'err');
-  if (!history) return note($('historyList'), t('loading'));
-  $('historyInfo').textContent = t('historyTotal', {n: history.total}) + (history.truncated ? t('historyTruncated', {n: history.total}) : '');
-  const names = new Map(cfg.actors.map(a => [a.id, a.name]));
-  const rows = history.counts.filter(c => c.count && names.has(c.id)).sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
-  if (!rows.length) return note($('historyList'), t('historyNone'));
+  const sel = $('historyPeriod');
+  if (cfg.today && !sel.dataset.default) sel.dataset.default = 'y' + cfg.today.slice(0, 4);  // 預設今年
+  const msg = !cfg.user ? t('needId') : historyErr || (!history && t('loading'));
+  sel.hidden = !!msg; $('historyBody').hidden = !!msg;
+  if (msg) return note($('historyMsg'), msg, historyErr ? 'err' : 'mute');
+  $('historyMsg').replaceChildren();
+  const hp = periodMenu(sel, history.events.map(e => e.date));
+  const events = history.events.filter(e => inPeriod(hp, e.date));
+  $('historyInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '');
+  const names = new Map(cfg.actors.map(a => [a.id, a.name])), counts = new Map();
+  for (const e of events) for (const a of e.actors) if (names.has(a.id)) {
+    const c = counts.get(a.id) || counts.set(a.id, {id: a.id, count: 0, last: ''}).get(a.id);
+    c.count++; if (e.date > c.last) c.last = e.date;
+  }
+  if (events.length) timeline($('historyEvents'), events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: names.get(a.id)})));
+  else note($('historyEvents'), t('historyEmpty'));
+  const rows = [...counts.values()].sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
+  if (!rows.length) return note($('historyList'), cfg.actors.length ? t('historyNone') : t('noFollows'));
   const top = rows[0].count;
   $('historyList').replaceChildren(...rows.map(c => el('div', {className: 'hrow'},
     el('span', {textContent: names.get(c.id)}),
@@ -302,7 +319,7 @@ async function load(force = false, sync = true) {
   await Promise.all([worker(), worker(), worker()]);
   // 統計放在最後載入，不拖慢上方的活動列表
   history = null; historyErr = ''; renderHistory();
-  if (!cfg.user || !cfg.actors.length || me !== run) return;
+  if (!cfg.user || me !== run) return;
   try { const d = await patient('history', () => me === run); if (me === run) history = d; } catch (e) { if (me === run) historyErr = e.message; }
   if (me === run) renderHistory();
 }
@@ -325,6 +342,7 @@ $('regForm').onsubmit = ev => {
 $('close').onclick = () => $('dlg').close();
 $('refresh').onclick = async () => { try { cfg = await api('config'); load(true); } catch (e) { $('status').textContent = e.message; } };
 $('filter').oninput = $('minePeriod').onchange = $('feedPeriod').onchange = render;
+$('historyPeriod').onchange = renderHistory;
 $('userForm').onsubmit = ev => {
   ev.preventDefault();
   busy(ev.target, () => act(async () => { await setCfg(await api('user', {user: $('user').value})); mine = null; $('user').value = cfg.user; if (cfg.skipped) $('dlgErr').textContent = t('skipped', {n: cfg.skipped}); }));

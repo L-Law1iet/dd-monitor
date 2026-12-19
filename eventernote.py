@@ -242,7 +242,7 @@ def _upcoming(path, who, force):
 
 
 def user_history(user, who, actor_ids):
-    """統計已參加（今天以前）的活動中，每位指定藝人出現的場數。"""
+    """已參加（今天以前）的活動，由新到舊；出演者只留指定的藝人，讓回應保持精簡。"""
     today, seen, oldest, stale, truncated = today_jst(), {}, time.time(), False, False
     for page_no in range(1, HISTORY_PAGES + 1):
         # 第 1 頁與「我的活動」共用快取
@@ -259,13 +259,11 @@ def user_history(user, who, actor_ids):
             break
     else:
         truncated = True
-    counts = {a: {"id": a, "count": 0, "last": ""} for a in actor_ids}
-    for e in seen.values():
-        for a in {x["id"] for x in e["actors"]} & counts.keys():
-            counts[a]["count"] += 1
-            counts[a]["last"] = max(counts[a]["last"], e["date"])
-    return {"total": len(seen), "counts": list(counts.values()), "truncated": truncated,
-            "fetchedAt": oldest, "stale": stale}
+    keep = set(actor_ids)
+    events = [{"id": e["id"], "title": e["title"], "date": e["date"], "open": e["open"], "start": e["start"],
+               "place": e["place"], "image": e["image"], "actors": [a for a in e["actors"] if a["id"] in keep]}
+              for e in sorted(seen.values(), key=lambda e: (e["date"], e["start"] or e["open"] or "99:99"), reverse=True)]
+    return {"events": events, "truncated": truncated, "fetchedAt": oldest, "stale": stale}
 
 
 def user_events(user, who, force=False):
