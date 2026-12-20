@@ -89,19 +89,34 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .stat .v small{display:block;font-size:15px;font-weight:700;letter-spacing:0;color:var(--mute);line-height:1.4}.stat .sub{color:var(--mute);font-size:12.5px}
 .card{background:var(--card);border-radius:16px;padding:6px 16px 10px}
 .card-h{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:8px 0 4px}.card-h h3{margin:0}
-.hrow{display:grid;grid-template-columns:1.6em minmax(0,10em) minmax(0,1fr);gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--hair)}
-.hrow:first-child{border-top:0}
-.hrank{justify-self:end;color:var(--mute);font-size:13px}.hrank.top{color:var(--acc);font-weight:800}
-.hrank.first{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accbg);color:#fff;font-size:12px;font-weight:800}
-.hrow.first .hname b{font-weight:800}.hrow.first .hbar{box-shadow:0 0 12px rgb(139 92 246/.45)}
-.hname{min-width:0}.hname b{display:block;font-weight:600;overflow-wrap:anywhere;line-height:1.35}.hname small{color:var(--mute);font-size:12px}
-.htrack{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0}
-.hrail{height:10px;border-radius:999px;background:var(--chip);overflow:hidden}
-.hbar{height:100%;border-radius:999px;min-width:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--bar) 78%,#fff),var(--bar))}
-.hrow.other .hbar{opacity:.55}
-.hval{font-weight:700;font-size:14px;white-space:nowrap;min-width:3.5em;text-align:right}
 .more{display:block;margin:6px auto 0;box-shadow:none;background:none;color:var(--acc);font-size:13.5px}
-@media(max-width:520px){.hrow{grid-template-columns:1.4em minmax(0,7em) minmax(0,1fr);gap:8px}}
+/* Rankings: top three as cards, the rest as rows with the bar drawn behind them */
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 6px}
+.pcard{position:relative;overflow:hidden;isolation:isolate;min-width:0;padding:14px 14px 12px;border-radius:16px;background:var(--raise);box-shadow:var(--shadow);transition:background-color .15s}
+.pcard:hover{background:color-mix(in srgb,var(--raise) 92%,var(--ink))}
+.pcard .wm{position:absolute;right:-2px;bottom:-16px;z-index:-1;font-size:82px;font-weight:900;line-height:1;letter-spacing:-.05em;color:var(--ink);opacity:.06;pointer-events:none;user-select:none}
+.pcard b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard small{display:block;color:var(--mute);font-size:12px}
+.pcard .big{margin-top:10px;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.pcard .big span{margin-left:4px;font-size:14px;font-weight:600;letter-spacing:0;color:var(--mute)}
+.pcard.p1{background:linear-gradient(140deg,color-mix(in srgb,var(--bar) 20%,var(--raise)),var(--raise) 72%);
+  box-shadow:var(--shadow),0 0 0 1px color-mix(in srgb,var(--bar) 45%,transparent),0 0 26px -8px rgb(139 92 246/.55)}
+.pcard.p1 .wm{color:var(--acc);opacity:.14}.pcard.p1 .big{color:var(--acc)}
+@media(max-width:767px){.podium{grid-template-columns:1fr 1fr}.pcard.p1{grid-column:span 2}}
+.brow{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:10px;margin-top:4px;padding:8px 12px;border-radius:12px;transition:background-color .15s}
+.brow:hover{background:var(--chip)}
+.brow .fill{position:absolute;inset:0 auto 0 0;z-index:-1;width:0;border-radius:12px;background:var(--bar);opacity:var(--o);transition:width .7s cubic-bezier(.16,1,.3,1)}
+:root[data-theme=dark] .brow .fill{background:#a78bfa}
+.brow .rk{flex:none;width:1.5em;text-align:right;color:var(--mute);font-size:13px;font-weight:700}.brow .rk.top{color:var(--acc)}
+.brow .nm{flex:1;min-width:0}.brow .nm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow .nm small{color:var(--mute);font-size:12px}
+.brow .val{flex:none;font-weight:800;font-size:14px;white-space:nowrap}
+/* Spending: one stacked bar plus a legend list with the amounts */
+.sbar{display:flex;gap:2px;height:14px;margin:10px 0 10px;border-radius:999px;overflow:hidden;background:var(--chip)}
+.sbar i{display:block;flex:0 1 0;min-width:3px;background:var(--c);transition:flex-grow .7s cubic-bezier(.16,1,.3,1)}
+.srow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;transition:background-color .15s}.srow:hover{background:var(--chip)}
+.srow .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.srow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srow.other .nm{color:var(--mute)}
+.srow .val{flex:none;font-weight:700;white-space:nowrap}.srow .pct{flex:none;width:3.2em;text-align:right;color:var(--mute);font-size:12.5px}
+@media(prefers-reduced-motion:reduce){.brow .fill,.sbar i{transition:none}}
 #historyEvents{margin-top:18px}
 .cchart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;height:150px;margin-top:22px;border-bottom:1px solid var(--axis)}
 .ccol{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding:0;border-radius:0;background:none;box-shadow:none;min-width:0}
@@ -121,7 +136,7 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .cx{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:5px;font-size:11.5px;color:var(--mute);text-align:center;white-space:nowrap}
 #periodCard{margin-top:14px}
 .card+.grid2,.grid2{margin-top:14px}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px;align-items:start}
-.hint{font-size:12.5px;margin:8px 0 2px}.hrow.other .hname b{font-weight:400;color:var(--mute)}
+.hint{font-size:12.5px;margin:8px 0 2px}
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -269,6 +284,7 @@ dialog section .mute{line-height:1.45}
           <div id="spendList"></div>
           <button class="more" id="spendMore" hidden></button>
           <p class="mute hint" data-t="spendNote"></p>
+          <p class="mute hint" data-t="spendRateNote"></p>
         </div>
       </div>
     </div>
@@ -702,19 +718,53 @@ function periodChart(hp) {
   }));
   $('periodAxis').replaceChildren(...keys.map(k => el('span', {textContent: label(k)})));
 }
-// A ranked bar list. rows: [{key, name, sub, value, label, title, other}], already sorted; one colour for all bars
-function rankList(box, rows, limit) {
-  const top = Math.max(...rows.filter(r => !r.other).map(r => r.value), 0) || 1;
-  let rank = 0;
-  box.replaceChildren(...rows.slice(0, limit).map(r => {
-    const n = r.other ? 0 : ++rank;
-    return el('div', {className: 'hrow' + (r.other ? ' other' : n === 1 ? ' first' : ''), title: r.title},
-      el('span', {className: 'hrank' + (n === 1 ? ' first' : n && n <= 3 ? ' top' : ''), textContent: n || ''}),
-      el('div', {className: 'hname'}, el('b', {textContent: r.name}), r.sub && el('small', {textContent: r.sub})),
-      el('div', {className: 'htrack'},
-        el('div', {className: 'hrail'}, el('div', {className: 'hbar', style: `width:${Math.min(r.value / top, 1) * 100}%`})),
-        el('span', {className: 'hval', textContent: r.label})));
-  }));
+// Decoration that screen readers skip
+const decor = n => (n.setAttribute('aria-hidden', 'true'), n);
+// Grow bars from zero once they are in the page
+const grow = (nodes, apply) => requestAnimationFrame(() => requestAnimationFrame(() => nodes.forEach(apply)));
+// A ranking. rows: [{name, sub, value, count, unit, label, title}], already sorted.
+// With podium, the top three become cards and the rest rows with the bar drawn behind them.
+function rankList(box, rows, limit, podium = false) {
+  const top = Math.max(...rows.map(r => r.value), 0) || 1, shown = rows.slice(0, limit);
+  const cards = podium ? shown.slice(0, 3) : [], rest = shown.slice(cards.length);
+  const fills = [];
+  const row = (r, i) => {
+    const fill = el('span', {className: 'fill'});
+    fill.style.setProperty('--o', Math.max(.07, .16 - i * .01).toFixed(2));  // later ranks a little lighter
+    fills.push([fill, Math.min(r.value / top, 1)]);
+    return el('div', {className: 'brow', title: r.title}, fill,
+      el('span', {className: 'rk' + (i < 3 ? ' top' : ''), textContent: i + 1}),
+      el('div', {className: 'nm'}, el('b', {textContent: r.name}), r.sub && el('small', {textContent: r.sub})),
+      el('span', {className: 'val', textContent: r.label}));
+  };
+  box.replaceChildren(
+    ...(cards.length ? [el('div', {className: 'podium'}, ...cards.map((r, i) => el('div', {className: 'pcard p' + (i + 1), title: r.title},
+      decor(el('span', {className: 'wm', textContent: String(i + 1).padStart(2, '0')})),
+      el('b', {textContent: r.name}), el('small', {textContent: r.sub}),
+      el('div', {className: 'big'}, String(r.count), el('span', {textContent: r.unit})))))] : []),
+    ...rest.map((r, i) => row(r, i + cards.length)));
+  grow(fills, ([f, w]) => { f.style.width = w * 100 + '%'; });
+}
+// Rough rates to TWD, only for sizing the spending bar; amounts are always shown in their own currency
+const TO_TWD = {TWD: 1, JPY: 0.21, USD: 32, KRW: 0.023, HKD: 4.1, CNY: 4.4, EUR: 34.5};
+const inTWD = bag => Object.entries(bag).reduce((n, [c, v]) => n + v * (TO_TWD[c] ?? 0), 0);
+// Spending by artist: a stacked bar of the first four in fixed colours, the rest folded into a grey Other
+function spendChart(box, rows, other, limit) {
+  const total = rows.reduce((n, r) => n + r.twd, 0) + (other ? other.twd : 0) || 1;
+  const named = rows.slice(0, 4), restTwd = rows.slice(4).reduce((n, r) => n + r.twd, 0) + (other ? other.twd : 0);
+  const segs = [...named.map((r, i) => [`var(--s${i + 1})`, r.twd]), ...(restTwd ? [['var(--s-other)', restTwd]] : [])];
+  const bars = segs.map(([c, v]) => { const i = el('i'); i.style.setProperty('--c', c); i.dataset.v = v; return i; });
+  const bar = decor(el('div', {className: 'sbar'}, ...bars));  // the list below carries the same numbers
+  const pct = v => Math.round(v / total * 100) + '%';
+  const line = (r, c, cls = '') => {
+    const d = el('span', {className: 'dot'}); d.style.setProperty('--c', c);
+    return el('div', {className: 'srow' + cls, title: r.title}, d, el('span', {className: 'nm', textContent: r.name}),
+      el('span', {className: 'val', textContent: r.label}), el('span', {className: 'pct', textContent: pct(r.twd)}));
+  };
+  const list = rows.map((r, i) => line(r, i < 4 ? `var(--s${i + 1})` : 'var(--s-other)'));
+  if (other) list.push(line(other, 'var(--s-other)', ' other'));
+  box.replaceChildren(bar, ...list.slice(0, limit));
+  grow(bars, b => { b.style.flexGrow = b.dataset.v; });
 }
 function moreButton(btn, key, total) {
   btn.hidden = total <= RANK_ROWS;
@@ -764,8 +814,6 @@ function renderStats() {
   const fmtBag = bag => Object.entries(bag).sort((a, b) => b[1] - a[1]).map(([c, v]) => money(v, c)).join(' + ');
   const spent = fmtBag(spend);
   const spentLines = Object.entries(spend).sort((a, b) => b[1] - a[1]).map(([c, v]) => money(v, c));
-  // Bars compare amounts in the currency used most; other currencies show in the label
-  const main = Object.entries(spend).sort((a, b) => b[1] - a[1])[0]?.[0];
 
   // value: text, or a list of lines where the lines after the first are smaller (other currencies)
   const tile = (ic, label, value, sub, small, wide) => el('div', {className: 'stat' + (wide ? ' wide' : '')},
@@ -784,8 +832,8 @@ function renderStats() {
   if (!artists.length) { $('artistMore').hidden = true; note($('artistList'), cfg.actors.length ? t('historyNone') : t('noFollows')); }
   else rankList($('artistList'), artists.map(c => {
     const name = names.get(c.id), label = t('historyTimes', {n: c.count}), last = t('historyLast', {date: day(c.last)});
-    return {name, sub: last, value: c.count, label, title: `${name}：${label}・${last}`};
-  }), moreButton($('artistMore'), 'artist', artists.length));
+    return {name, sub: last, value: c.count, count: c.count, unit: label.replace(String(c.count), '').trim(), label, title: `${name}：${label}・${last}`};
+  }), moreButton($('artistMore'), 'artist', artists.length), true);
 
   $('venueN').textContent = venues.length ? t('venueCount', {n: venues.length}) : '';
   if (!venues.length) note($('venueList'), t('venueNone'));
@@ -797,11 +845,12 @@ function renderStats() {
   if (cfg.guest) { $('spendMore').hidden = true; note($('spendList'), t('ticketNeedAccount')); }
   else if (!spent) { $('spendMore').hidden = true; note($('spendList'), t('spendNone')); }
   else {
-    const rows = [...byArtist].map(([id, bag]) => ({name: names.get(id), value: bag[main] || 0, label: fmtBag(bag), bag}))
-      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+    // Order and bar sizes use the amounts converted to TWD, so mixed currencies compare fairly
+    const rows = [...byArtist].map(([id, bag]) => ({name: names.get(id), twd: inTWD(bag), label: fmtBag(bag)}))
+      .sort((a, b) => b.twd - a.twd || a.name.localeCompare(b.name));
     rows.forEach(r => { r.title = `${r.name}：${r.label}`; });
-    if (Object.keys(other).length) rows.push({name: t('otherEvents'), value: other[main] || 0, label: fmtBag(other), title: `${t('otherEvents')}：${fmtBag(other)}`, other: true});
-    rankList($('spendList'), rows, moreButton($('spendMore'), 'spend', rows.length));
+    const rest = Object.keys(other).length ? {name: t('otherEvents'), twd: inTWD(other), label: fmtBag(other), title: `${t('otherEvents')}：${fmtBag(other)}`} : null;
+    spendChart($('spendList'), rows, rest, moreButton($('spendMore'), 'spend', rows.length + !!rest));
   }
 }
 async function setCfg(c) { cfg = {...cfg, ...c}; }
