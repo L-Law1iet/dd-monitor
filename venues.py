@@ -54,6 +54,18 @@ def annotate(result):
     return result
 
 
+def details(pid, name):
+    """What the cache knows about a venue, for the event drawer; unknown venues are queued. Never asks Eventernote."""
+    row = store.venues([pid]).get(pid)
+    if _wanted(row):
+        with _lock:
+            if len(_queue) < MAX_QUEUE:
+                _queue.setdefault(pid, name)
+            _lock.notify()
+    ok = bool(row and row["ok"])
+    return {"id": pid, "address": row["address"] if ok else "", "mapsUrl": row["maps_url"] if ok else "", "known": ok}
+
+
 def _fetch_one(pid, name):
     try:
         page, _, _ = en.fetch(f"/places/{pid}", WHO, ttl=86400, background=True)

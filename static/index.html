@@ -157,7 +157,48 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .pick li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.pick li .n{color:var(--mute);font-weight:400}
 .pick .none{padding:8px;color:var(--mute);cursor:default}
 .pick .dd-btn>span{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sentinel{height:1px}#gState{overflow-wrap:anywhere}.chips.recent:empty{display:none}
+.sentinel{height:1px}
+/* Cards open the event drawer */
+.ev,.hero{cursor:pointer}
+button.t,.hero h3 button{all:unset;cursor:pointer;font-weight:inherit;overflow-wrap:anywhere}
+button.t:focus-visible,.hero h3 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+html.locked{overflow:hidden}
+/* Event drawer: a centred card on wide screens, a sheet from the bottom on phones */
+dialog.drawer{width:min(512px,92vw);padding:0;border-radius:20px;overflow:hidden;flex-direction:column;max-height:min(88vh,860px)}
+dialog.drawer[open]{display:flex}
+.drawer .grab{display:none}
+.drawer #eClose{position:absolute;top:12px;right:12px;z-index:2;background:var(--field)}
+.ebody{overflow:auto;padding:22px 20px 4px;scrollbar-width:thin;scrollbar-color:var(--axis) transparent}
+.ehead{display:flex;gap:16px;align-items:flex-start}
+.ecover{flex:none;width:104px;height:104px;border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.ecover>*{width:100%;height:100%;object-fit:cover}
+.etop{min-width:0;flex:1}
+.etop h2:focus{outline:none}.etop h2{font-size:18px;line-height:1.35;margin:2px 36px 8px 0;font-weight:800;overflow-wrap:anywhere}
+.erow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--mute);font-size:13.5px;margin-top:4px}
+.ebadge{background:var(--accbg);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.esec{margin-top:14px;background:var(--card);border-radius:14px;padding:12px 14px}
+.esec>.sh{font-weight:600;margin-bottom:6px}
+.esec .addr{margin-top:2px;font-size:13.5px;overflow-wrap:anywhere}
+.etags{display:flex;flex-wrap:wrap;gap:6px}
+.tag.fav{background:var(--soft);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:600}
+.esec .ticket{margin:2px 0 8px}
+.eacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 20px 18px}
+.eacts>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 4px;border-radius:14px;font-size:13px;font-weight:600;text-align:center;text-decoration:none}
+.etoast{position:absolute;left:50%;bottom:86px;transform:translate(-50%,8px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+  background:var(--ink);color:var(--bg);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.etoast.show{opacity:1;transform:translate(-50%,0)}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+dialog.drawer[open]{animation:pop .18s ease-out}
+@media(max-width:767px){
+  dialog.drawer{width:100%;max-width:100%;margin:auto 0 0;border-radius:24px 24px 0 0;max-height:90vh}
+  dialog.drawer[open]{animation:sheet .25s ease-out}
+  .drawer .grab{display:block;width:40px;height:5px;border-radius:3px;background:var(--axis);margin:8px auto 0;flex:none}
+  .ebody{padding:14px 16px 4px}
+  .ecover{width:84px;height:84px}
+  .eacts{padding:12px 16px calc(14px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){dialog.drawer[open]{animation:none}}#gState{overflow-wrap:anywhere}.chips.recent:empty{display:none}
 .viewbar{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 8px 8px 14px;border-radius:14px;background:var(--soft);color:var(--acc);font-weight:600}
 .viewbar #viewText{flex:1;min-width:0;overflow-wrap:anywhere}.viewbar a{color:inherit}.viewbar button{flex:none}
 .chip{border-radius:20px;padding:2px 11px;font-size:13.5px}.chip[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
@@ -367,6 +408,13 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
   <div class="row" style="border:0;margin-top:14px"><span class="mute sh" data-icon="user"><span id="who"></span></span><button id="logout" data-t="logout" data-icon="logout"></button></div>
   <p class="err" id="dlgErr" role="alert"></p>
 </dialog>
+<dialog id="edlg" class="drawer" aria-labelledby="eTitle">
+  <div class="grab" aria-hidden="true"></div>
+  <button id="eClose" class="icon" data-icon="x" data-icon-size="20" data-t-aria="close" data-t-title="close"></button>
+  <div class="ebody" id="eBody"></div>
+  <div class="eacts" id="eActs"></div>
+  <div class="etoast" id="eToast" role="status"></div>
+</dialog>
 <dialog id="tdlg" aria-labelledby="tT">
   <div class="row" style="border:0"><h2 id="tT" class="sh" style="flex:1" tabindex="-1" autofocus data-t="ticketTitle" data-icon="ticket"></h2></div>
   <div class="tev" id="tEvent"></div>
@@ -549,7 +597,7 @@ function ticketBits(e) {
     tk.price != null && el('span', {title: t('price')}, icon('cash', 14), money(tk.price, tk.currency)),
     tk.memo && el('span', {title: t('memo')}, icon('note', 14), tk.memo)].filter(Boolean) : [];
   return [parts.length ? el('div', {className: 'ticket'}, ...parts) : null,
-    el('button', {className: 'tbtn' + (tk ? '' : ' add'), onclick: () => openTicket(e)}, icon(tk ? 'pencil' : 'plus', 13), tk ? t('editTicket') : t('addTicket'))];
+    el('button', {type: 'button', className: 'tbtn' + (tk ? '' : ' add'), onclick: ev => { ev.stopPropagation(); openTicket(e); }}, icon(tk ? 'pencil' : 'plus', 13), tk ? t('editTicket') : t('addTicket'))];
 }
 // Some venue names on Eventernote start with sort marks such as "!_"
 const venue = p => (p || '').replace(/^[!_\s]+/, '');
@@ -590,10 +638,10 @@ function foldTags(tags) {
 }
 function card(e, tags, withTicket) {
   tags = foldTags(tags);
-  return el('article', {className: 'ev'},
+  return el('article', {className: 'ev', onclick: () => openEvent(e)},
     el('div', {className: 'thumb'}, picture(e, 24)),
     el('div', {className: 'info'},
-      el('a', {className: 't', href: `${SITE}/events/${e.id}`, target: '_blank', rel: 'noopener', textContent: e.title}),
+      el('button', {type: 'button', className: 't', textContent: e.title}),  // the card's click opens the drawer
       eventMeta(e), ...tags),
     withTicket ? el('div', {className: 'side'}, ...ticketBits(e)) : null);
 }
@@ -603,13 +651,13 @@ function renderHero(e, tagsOf) {
   box.hidden = !e;
   if (!e) return box.replaceChildren();
   const n = daysTo(e.date);
-  box.className = 'hero';
+  box.className = 'hero'; box.onclick = () => openEvent(e);
   box.replaceChildren(...[
     e.image ? el('img', {className: 'glow', src: e.image, alt: '', referrerPolicy: 'no-referrer', onerror() { this.remove(); }}) : null,
     el('div', {className: 'cover'}, picture(e, 44, false)),
     el('div', {className: 'body'},
       el('div', {className: 'eyebrow'}, t('nextUp'), el('span', {className: 'count', textContent: rel(n)})),
-      el('h3', {}, el('a', {href: `${SITE}/events/${e.id}`, target: '_blank', rel: 'noopener', textContent: e.title})),
+      el('h3', {}, el('button', {type: 'button', textContent: e.title})),
       el('div', {className: 'mute meta'}, el('span', {}, icon('calendar', 14), fmt(e.date, {year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'}))),
       eventMeta(e), ...tagsOf(e), el('div', {className: 'htk'}, ...ticketBits(e)))].filter(Boolean));
 }
@@ -1225,8 +1273,87 @@ async function loadAdmin() {
 $('invite').onclick = () => tryDo(() => showLink(null, t('inviteNote')));
 $('copy').onclick = () => { $('link').select(); navigator.clipboard?.writeText($('link').value); };
 $('logout').onclick = () => (!cfg.guest || confirm(t('confirmGuestLogout'))) && tryDo(async () => { await api('logout', {}); try { sessionStorage.removeItem('viewing'); } catch {} location.reload(); });
+// Event drawer: everything about one event, opened from any card
+let drawerEvent = null;
+const venueInfo = new Map(), lineups = new Map();  // by place ID / event ID, kept for the visit
+function openEvent(e) {
+  drawerEvent = e;
+  fillDrawer();
+  const d = $('edlg');
+  if (!d.open) { d.showModal(); document.documentElement.classList.add('locked'); }
+  $('eBody').scrollTop = 0;
+  // Attended events list only followed artists; fetch the full lineup from the server's cached pages
+  if (daysTo(e.date) < 0 && !lineups.has(e.id)) {
+    lineups.set(e.id, null);
+    api('event?id=' + e.id + viewQuery('&')).then(full => lineups.set(e.id, full.actors), () => lineups.set(e.id, 'error'))
+      .then(() => { if (drawerEvent === e) fillDrawer(); });
+  }
+  if (e.placeId && !venueInfo.has(e.placeId)) {
+    venueInfo.set(e.placeId, null);
+    api(`venue?id=${e.placeId}&name=${encodeURIComponent(e.place)}`).then(v => venueInfo.set(e.placeId, v), () => venueInfo.delete(e.placeId))
+      .then(() => { if (drawerEvent === e) fillDrawer(); });
+  }
+}
+const eventTime = e => [e.open && t('open', {t: e.open}), e.start && t('startAt', {t: e.start})].filter(Boolean).join('・');
+function fillDrawer() {
+  const e = drawerEvent;
+  if (!e) return;
+  const n = daysTo(e.date), place = venue(e.place), v = venueInfo.get(e.placeId), time = eventTime(e);
+  const followed = new Set(actors().map(a => a.id));
+  const full = lineups.get(e.id), past = n < 0;
+  const lineup = Array.isArray(full) ? full : e.actors;
+  const lineupNote = past && full === null ? t('loading') : full === 'error' ? t('lineupPartial') : '';
+  // Followed artists first, keeping Eventernote's order otherwise
+  const people = [...lineup].sort((a, b) => followed.has(b.id) - followed.has(a.id));
+  $('eBody').replaceChildren(
+    el('div', {className: 'ehead'},
+      el('div', {className: 'ecover'}, picture(e, 40, false)),
+      el('div', {className: 'etop'},
+        el('h2', {id: 'eTitle', tabIndex: -1, autofocus: true, textContent: e.title}),  // focus starts here, not on Close
+        el('div', {className: 'erow'}, icon('calendar', 15), fmt(e.date, {year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'}),
+          rel(n) && el('span', {className: 'ebadge', textContent: rel(n)})),
+        time && el('div', {className: 'erow'}, icon('clock', 15), time))),
+    el('section', {className: 'esec'},
+      el('div', {className: 'sh'}, icon('pin', 15), t('venueLabel')),
+      el('div', {textContent: place || t('venueUnknown')}),
+      v?.address && el('div', {className: 'mute addr', textContent: v.address})),
+    el('section', {className: 'esec'},
+      el('div', {className: 'sh'}, icon('mic', 15), t('lineup', {n: people.length})),
+      people.length ? el('div', {className: 'etags'}, ...people.map(a => el('span', {className: 'tag' + (followed.has(a.id) ? ' fav' : ''), textContent: a.name})))
+        : el('div', {className: 'mute', textContent: t('lineupNone')}),
+      lineupNote && el('div', {className: 'mute', style: 'margin-top:6px;font-size:13px', textContent: lineupNote})),
+    !viewing && el('section', {className: 'esec'},
+      el('div', {className: 'sh'}, icon('ticket', 15), t('ticketTitle')),
+      !tickets[e.id] && el('div', {className: 'mute', style: 'margin-bottom:8px', textContent: t('noTicketYet')}),
+      ...ticketBits(e)));
+  const maps = v?.mapsUrl ? v.mapsUrl.replace(/^http:/, 'https:')
+    : place ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place) : '';
+  const link = (href, ic, text) => el('a', {className: 'btn', href, target: '_blank', rel: 'noopener'}, icon(ic, 20), text);
+  $('eActs').replaceChildren(
+    maps ? link(maps, 'map', t('openMap')) : el('button', {type: 'button', disabled: true}, icon('map', 20), t('openMap')),
+    el('button', {type: 'button', onclick: () => copyEvent(e)}, icon('copy', 20), t('copyInfo')),
+    link(`${SITE}/events/${e.id}`, 'external', 'Eventernote'));
+}
+async function copyEvent(e) {
+  const text = [fmt(e.date, {year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short'}), e.title, eventTime(e), venue(e.place)].filter(Boolean).join('\n');
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    // Older browsers, or a page served over plain HTTP: copy through a hidden text box
+    const box = el('textarea', {value: text, style: 'position:fixed;opacity:0'});
+    $('edlg').append(box); box.select();
+    try { ok = document.execCommand('copy'); } catch {}
+    box.remove();
+  }
+  const tt = $('eToast');
+  tt.textContent = ok ? t('copied') : t('copyFailed'); tt.classList.add('show');
+  clearTimeout(copyEvent.timer); copyEvent.timer = setTimeout(() => tt.classList.remove('show'), 2000);
+}
+$('eClose').onclick = () => $('edlg').close();
+$('edlg').addEventListener('click', ev => { if (ev.target === $('edlg')) $('edlg').close(); });  // the backdrop
+$('edlg').addEventListener('close', () => { document.documentElement.classList.remove('locked'); drawerEvent = null; });
 function openTicket(e) {
   if (cfg.guest) {  // tickets need an account
+    if ($('edlg').open) $('edlg').close();
     $('open').click(); $('dlgErr').textContent = t('ticketNeedAccount'); $('regName').focus(); return;
   }
   const tk = tickets[e.id] || {};
@@ -1250,7 +1377,7 @@ async function saveTicket(clear) {
       seat_type: $('tType').value, seat: $('tSeat').value, price: $('tPrice').value === '' ? null : +$('tPrice').value, currency: $('tCur').value, memo: $('tMemo').value});
     if (d.ticket) { tickets[e.id] = d.ticket; try { localStorage.setItem('currency', d.ticket.currency); } catch {} }
     else delete tickets[e.id];
-    $('tdlg').close(); render(); renderHistory();
+    $('tdlg').close(); render(); renderHistory(); fillDrawer();
   } catch (err) { $('tErr').textContent = err.message; } finally { btn.disabled = false; }
 }
 $('tCur').append(...CURRENCIES.map(c => new Option(c, c)));

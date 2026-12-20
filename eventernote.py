@@ -243,8 +243,8 @@ def _upcoming(path, who, force):
     return {"events": ordered, "fetchedAt": oldest, "stale": stale}
 
 
-def user_history(user, who, actor_ids):
-    """Attended events (before today), newest first; performers are trimmed to the given artists to keep the response small."""
+def _history(user, who):
+    """Attended events (before today) with every detail, by id, plus when the pages were fetched."""
     today, seen, oldest, stale, truncated = today_jst(), {}, time.time(), False, False
     for page_no in range(1, HISTORY_PAGES + 1):
         # Page 1 shares its cache with "My events"
@@ -261,12 +261,26 @@ def user_history(user, who, actor_ids):
             break
     else:
         truncated = True
+    return seen, oldest, stale, truncated
+
+
+def user_history(user, who, actor_ids):
+    """Attended events, newest first; performers are trimmed to the given artists to keep the response small."""
+    seen, oldest, stale, truncated = _history(user, who)
     keep = set(actor_ids)
     events = [{"id": e["id"], "title": e["title"], "date": e["date"], "open": e["open"], "start": e["start"],
                "place": e["place"], "placeId": e["placeId"], "image": e["image"],
                "actors": [a for a in e["actors"] if a["id"] in keep]}
               for e in sorted(seen.values(), key=lambda e: (e["date"], e["start"] or e["open"] or "99:99"), reverse=True)]
     return {"events": events, "truncated": truncated, "fetchedAt": oldest, "stale": stale}
+
+
+def history_event(user, who, event_id):
+    """One attended event with its full performer list, read from the same (cached) pages."""
+    event = _history(user, who)[0].get(event_id)
+    if not event:
+        raise FetchError("page_not_found", 404)
+    return {k: event[k] for k in ("id", "title", "date", "open", "start", "end", "place", "placeId", "image", "actors")}
 
 
 def user_events(user, who, force=False):

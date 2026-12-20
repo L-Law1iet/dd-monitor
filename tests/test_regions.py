@@ -123,5 +123,28 @@ class Fetcher(unittest.TestCase):
         self.assertNotIn(3, store.venues([3]))
 
 
+    def test_venue_details_never_fetch_and_queue_unknown(self):
+        en.fetch = lambda *a, **kw: self.fail("details() must not ask Eventernote")
+        self.assertEqual(venues.details(5, "某ホール"), {"id": 5, "address": "", "mapsUrl": "", "known": False})
+        self.assertIn(5, venues._queue)
+        store.save_venue(6, "x", {"pref": 13, "address": "東京都", "maps_url": "http://maps.google.com/maps?q=x"}, "kanto", True)
+        self.assertEqual(venues.details(6, "x")["address"], "東京都")
+
+
+class HistoryEvent(unittest.TestCase):
+    def test_full_lineup_from_history_pages(self):
+        saved = en._history
+        event = {"id": 9, "title": "T", "date": "2026-05-01", "open": None, "start": "18:00", "end": None, "place": "P",
+                 "placeId": 1, "image": "", "count": 3, "actors": [{"id": 1, "name": "A"}, {"id": 2, "name": "B"}]}
+        en._history = lambda user, who: ({9: event}, 0, False, False)
+        try:
+            self.assertEqual(en.history_event("u", None, 9)["actors"], event["actors"])
+            self.assertEqual(en.user_history("u", None, [1])["events"][0]["actors"], [{"id": 1, "name": "A"}])
+            with self.assertRaises(en.FetchError):
+                en.history_event("u", None, 10)
+        finally:
+            en._history = saved
+
+
 if __name__ == "__main__":
     unittest.main()

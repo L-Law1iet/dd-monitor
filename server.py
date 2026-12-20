@@ -310,6 +310,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/history":
             ids = [a["id"] for a in self.artists(user, q, who)]
             return self.reply(venues.annotate(en.user_history(self.viewed(user, q), who, ids)))
+        if url.path == "/api/event":  # an attended event with every performer, for the event drawer
+            return self.reply(en.history_event(self.viewed(user, q), who, int(q["id"])))
+        if url.path == "/api/venue":
+            return self.reply(venues.details(int(q["id"]), str(q.get("name", ""))[:200]))
         if url.path == "/api/favorites":  # whose artists to show while viewing someone else's ID
             return self.reply({"actors": self.artists(user, q, who)})
         if url.path == "/api/actor":
