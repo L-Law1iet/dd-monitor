@@ -37,7 +37,7 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .search{padding-left:32px;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='%238a8a93' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 9px center}
 .ticket{font-size:13.5px;margin-top:4px;color:var(--acc)}
 .tbtn{font-size:12.5px;padding:1px 9px;margin:6px 0 0;border-radius:20px;color:var(--mute)}
-#tT:focus{outline:none}
+#tT:focus,#dlgT:focus{outline:none}
 .tev{display:grid;gap:3px;font-size:13.5px;color:var(--mute);margin-top:2px}.tev b{color:var(--ink);font-weight:600}.tev span{display:flex;align-items:center;gap:5px}
 .tform{display:grid;gap:10px;margin-top:12px}.tform label{display:grid;gap:3px;font-size:13.5px;color:var(--mute)}
 .tform .pr{display:flex;gap:8px}.tform .pr .grow{flex:1;min-width:0}.tform .pr .st{flex:0 1 9em;min-width:0}.tform .sh .ic{color:var(--acc)}.tform textarea{resize:vertical;min-height:70px}
@@ -128,9 +128,17 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .chip{border-radius:20px;padding:2px 11px;font-size:13.5px}.chip[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
 dialog{width:min(520px,92vw);border:0;border-radius:18px;background:var(--raise);color:var(--ink);padding:20px;box-shadow:var(--shadow-lg)}
 dialog::backdrop{background:var(--scrim)}
-dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dialog form input{flex:1;min-width:0}
-.row{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--hair)}.row span:first-child{flex:1;min-width:0}
-.list{max-height:230px;overflow:auto}
+dialog{max-height:min(88vh,880px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--axis) transparent}
+dialog form{display:flex;gap:8px;margin:6px 0}dialog form input{flex:1;min-width:0}
+/* Settings: one rounded group per section, like a system settings sheet */
+dialog section{margin-top:12px;background:var(--card);border-radius:14px;padding:12px 14px}
+dialog section>.sh,dialog section>label.sh,dialog section>.row:first-child .sh{font-weight:600}
+dialog section .mute{line-height:1.45}
+.row{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair)}.row span:first-child{flex:1;min-width:0}
+.list{max-height:230px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--axis) transparent}.list .row:last-child{border-bottom:0}
+.list .row button{padding:4px 10px;font-size:13.5px;border-radius:999px}
+/* Phones: dialogs rise from the bottom as a sheet */
+@media(max-width:520px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh}}
 /* Year and month dropdowns; the real <select> stays hidden and holds the value */
 .dd-native{display:none}
 .dd{position:relative;display:inline-block}
@@ -218,7 +226,7 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
   </section>
 </div>
 <dialog id="dlg" aria-labelledby="dlgT">
-  <div class="row" style="border:0"><h2 id="dlgT" style="flex:1" data-t="settings"></h2><button id="close" class="icon" data-icon="x" data-icon-size="20" data-t-aria="close" data-t-title="close"></button></div>
+  <div class="row" style="border:0"><h2 id="dlgT" style="flex:1" tabindex="-1" autofocus data-t="settings"></h2><button id="close" class="icon" data-icon="x" data-icon-size="20" data-t-aria="close" data-t-title="close"></button></div>
   <section id="reg" hidden>
     <div data-t="registerIntro"></div>
     <form id="regForm" style="flex-wrap:wrap">
@@ -429,14 +437,14 @@ function renderHero(events, tagsOf) {
   if (!e) return box.replaceChildren();
   const n = daysTo(e.date);
   box.className = 'hero';
-  box.replaceChildren(
+  box.replaceChildren(...[
     e.image ? el('img', {className: 'glow', src: e.image, alt: '', referrerPolicy: 'no-referrer', onerror() { this.remove(); }}) : null,
     el('div', {className: 'cover'}, picture(e, 44, false)),
     el('div', {className: 'body'},
       el('div', {className: 'eyebrow'}, t('nextUp'), el('span', {className: 'count', textContent: rel(n)})),
       el('h3', {}, el('a', {href: `${SITE}/events/${e.id}`, target: '_blank', rel: 'noopener', textContent: e.title})),
       el('div', {className: 'mute meta'}, el('span', {}, icon('calendar', 14), fmt(e.date, {year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'}))),
-      eventMeta(e), ...tagsOf(e)));
+      eventMeta(e), ...tagsOf(e))].filter(Boolean));
 }
 function timeline(box, events, tagsOf, withTicket = false) {
   const out = [];
