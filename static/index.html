@@ -15,7 +15,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Not
 :lang(ja) body{font-family:system-ui,"Noto Sans JP","Noto Sans TC",sans-serif}
 a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
 button,input,select,textarea,.btn{font:inherit;color:inherit;background:var(--field);border:0;box-shadow:inset 0 0 0 1px var(--hair);border-radius:10px;padding:6px 11px}
-button,.btn{cursor:pointer}button:hover,.btn:hover{background:var(--field-h);text-decoration:none}
+button,.btn{cursor:pointer}
+select{appearance:none;-webkit-appearance:none;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='%238a8a93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center;padding-right:30px;cursor:pointer}select:hover{background-color:var(--field-h)}button:hover,.btn:hover{background:var(--field-h);text-decoration:none}
 button,.btn,.ev{transition:background-color .15s}
 .btn{display:inline-block;white-space:nowrap}.gsi{display:inline-flex;align-items:center;gap:8px}
 button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px}
@@ -24,7 +25,8 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .sh{display:inline-flex;align-items:center;gap:6px}
 .primary,.primary:hover{background:var(--accbg);box-shadow:none;color:#fff}.primary:hover{filter:brightness(1.1)}
 @media(max-width:600px){#status{order:5;flex-basis:100%}}
-@media(max-width:520px){.tabs{gap:0}.tabs a{padding:9px 8px}.tabs .ic{display:none}.tabs .n{margin-left:4px}}
+@media(max-width:520px){.tabs{width:100%}.tabs a{flex:1 1 auto;padding:7px 5px;font-size:14px}.tabs .ic{display:none}.tabs .n{margin-left:3px;padding:0 5px}}
+@media(max-width:400px){.tabs .n{display:none}}  /* the page heading still shows the count */
 .spin .ic-refresh{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin .ic-refresh{animation:none}}
 .meta{display:flex;flex-wrap:wrap;gap:2px 12px}.meta span{display:inline-flex;align-items:center;gap:4px}
@@ -42,12 +44,13 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .tform .acts{display:flex;gap:8px;justify-content:flex-end}.tform .acts .del{margin-right:auto;color:var(--warn)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:900px;margin:auto;padding:20px 16px 60px}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
-h1{font-size:20px;margin:0 auto 0 0}h2{font-size:16px;margin:0}h3{font-size:14.5px;margin:18px 0 6px}
+header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-20px -16px 14px;padding:12px 16px;
+  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);box-shadow:0 1px 0 var(--hair)}
+h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}.logo{flex:none;border-radius:9px;box-shadow:0 2px 8px rgb(124 58 237/.35)}h2{font-size:16px;margin:0}h3{font-size:14.5px;margin:18px 0 6px}
 .mute{color:var(--mute);font-size:13px}.err{color:var(--warn);font-size:14px}
-.tabs{display:flex;gap:4px;box-shadow:inset 0 -1px var(--hair);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
-.tabs a{display:inline-flex;align-items:center;padding:9px 14px;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
-.tabs a:hover{color:var(--ink);text-decoration:none}.tabs a[aria-selected=true]{color:var(--acc);border-color:var(--bar)}
+.tabs{display:flex;gap:2px;width:fit-content;max-width:100%;padding:4px;background:var(--card);border-radius:999px;margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
+.tabs a{display:inline-flex;align-items:center;justify-content:center;padding:7px 15px;border-radius:999px;color:var(--mute);white-space:nowrap;font-weight:600;transition:background-color .15s,color .15s}
+.tabs a:hover{color:var(--ink);text-decoration:none}.tabs a[aria-selected=true]{color:var(--acc);background:var(--pill);box-shadow:var(--shadow)}
 .tabs .n{font-weight:400;font-size:12px;line-height:18px;margin-left:6px;background:var(--soft);color:var(--acc);border-radius:9px;padding:0 7px;font-variant-numeric:tabular-nums}
 .head{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
 .day{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;border-top:1px solid var(--hair);padding:12px 0}
@@ -99,12 +102,22 @@ dialog::backdrop{background:var(--scrim)}
 dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dialog form input{flex:1;min-width:0}
 .row{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--hair)}.row span:first-child{flex:1;min-width:0}
 .list{max-height:230px;overflow:auto}
+/* Year and month dropdowns; the real <select> stays hidden and holds the value */
+.dd-native{display:none}
+.dd{position:relative;display:inline-block}
+.dd-btn{display:inline-flex;align-items:center;gap:8px;padding:7px 10px 7px 14px;border-radius:999px;font-weight:600;min-width:6.5em;justify-content:space-between}
+.dd-btn .ic{color:var(--mute);transition:transform .15s}.dd-btn[aria-expanded=true] .ic{transform:rotate(180deg)}
+.dd-list{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:100%;max-height:min(320px,60vh);overflow:auto;margin:0;padding:6px;list-style:none;
+  background:var(--raise);border-radius:14px;box-shadow:var(--shadow-lg),0 0 0 1px var(--hair);outline:none;scrollbar-width:thin;scrollbar-color:var(--axis) transparent}
+.dd-list li{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border-radius:9px;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.dd-list li .ic{visibility:hidden;color:var(--acc)}.dd-list li[aria-selected=true]{color:var(--acc);font-weight:600}.dd-list li[aria-selected=true] .ic{visibility:visible}
+.dd-list li.act{background:var(--field-h)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>DD Monitor</h1>
+    <h1><svg class="logo" aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M8 13v6M12.5 10v12M17 7.5v17M21.5 11v10M26 14v4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>DD Monitor</h1>
     <span class="mute" id="status" role="status"></span>
     <label class="langbox"><select id="lang" data-t-aria="language"></select></label>
     <button id="theme" class="icon"></button>
@@ -232,6 +245,77 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
 const $ = id => document.getElementById(id);
 applyI18n();
 themeButton($('theme'));
+
+// A rounded dropdown in place of a <select>. The <select> stays in the page, hidden: the code keeps
+// reading and setting its value and options, and its change event still fires.
+function dropdown(sel) {
+  const val = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  const box = el('div', {className: 'dd'});
+  const btn = el('button', {type: 'button', className: 'dd-btn'});
+  const list = el('ul', {tabIndex: -1, className: 'dd-list', id: sel.id + '-list', hidden: true});
+  const label = sel.getAttribute('aria-label');
+  for (const [k, v] of [['aria-haspopup', 'listbox'], ['aria-expanded', 'false'], ['aria-controls', list.id], ['aria-label', label]]) btn.setAttribute(k, v);
+  list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', label);
+  box.append(btn, list);
+  sel.classList.add('dd-native'); sel.after(box);
+  let act = 0;
+  const items = () => [...list.children];
+  const sync = () => {
+    box.hidden = sel.hidden;
+    const opts = [...sel.options];
+    btn.replaceChildren(el('span', {textContent: opts[sel.selectedIndex]?.text ?? ''}), icon('chevron', 16));
+    if (!list.hidden) fill();
+  };
+  const fill = () => list.replaceChildren(...[...sel.options].map((o, i) => {
+    const li = el('li', {id: `${sel.id}-o${i}`, className: i === act ? 'act' : ''}, icon('check', 16), o.text);
+    li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === sel.selectedIndex);
+    li.onclick = () => pick(i);
+    li.onpointermove = () => move(i);
+    return li;
+  }));
+  const move = i => {
+    const n = items().length; if (!n) return;
+    act = Math.max(0, Math.min(n - 1, i));
+    items().forEach((li, j) => li.classList.toggle('act', j === act));
+    list.setAttribute('aria-activedescendant', `${sel.id}-o${act}`);
+    items()[act].scrollIntoView({block: 'nearest'});
+  };
+  const open = () => {
+    act = Math.max(0, sel.selectedIndex); fill();
+    list.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    move(act); list.focus();
+    document.addEventListener('pointerdown', outside, true);
+  };
+  const close = (refocus = true) => {
+    list.hidden = true; btn.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', outside, true);
+    if (refocus) btn.focus();
+  };
+  const outside = ev => { if (!box.contains(ev.target)) close(false); };
+  const pick = i => {
+    close();
+    if (i === sel.selectedIndex) return;
+    sel.selectedIndex = i; sync();
+    sel.dispatchEvent(new Event('change'));
+  };
+  btn.onclick = () => list.hidden ? open() : close();
+  btn.onkeydown = ev => { if (['ArrowDown', 'ArrowUp'].includes(ev.key)) { ev.preventDefault(); open(); } };
+  list.onkeydown = ev => {
+    const k = ev.key;
+    if (k === 'ArrowDown') move(act + 1); else if (k === 'ArrowUp') move(act - 1);
+    else if (k === 'Home') move(0); else if (k === 'End') move(items().length - 1);
+    else if (k === 'Enter' || k === ' ') pick(act);
+    else if (k === 'Escape') close();
+    else if (k === 'Tab') { close(false); return; }
+    else return;
+    ev.preventDefault();
+  };
+  // Setting .value in code, or replacing the options, updates the button too
+  Object.defineProperty(sel, 'value', {get() { return val.get.call(this); }, set(v) { val.set.call(this, v); sync(); }});
+  new MutationObserver(sync).observe(sel, {childList: true, attributes: true, attributeFilter: ['hidden']});
+  sync();
+}
+for (const p of ['mine', 'feed', 'history', 'stats']) { dropdown($(p + 'Period')); dropdown($(p + 'PeriodM')); }
 $('minePeriod').dataset.default = $('feedPeriod').dataset.default = 'all';
 $('historyPeriod').dataset.desc = $('statsPeriod').dataset.desc = '1';
 const SITE = 'https://www.eventernote.com';
