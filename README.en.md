@@ -8,7 +8,7 @@ A clean way to view [Eventernote](https://www.eventernote.com/). See the events 
 
 - **Four tabs**: My events, Following, Attended and Stats each have their own page. The URL keeps the current tab (`#mine`, `#feed`, `#history`, `#stats`).
 - **My events**: upcoming events you registered for on Eventernote, with a countdown, door and start times, and the venue. Filter by year or month. The next one is shown as a large card at the top.
-- **Events by artists you follow**: one timeline for everyone you follow. Filter by artist, year, month, region or keyword. Events you're attending and same-day clashes are marked.
+- **Events by artists you follow**: one timeline for everyone you follow. Filter by artist, year, month, region or keyword. Events you're attending and same-day clashes are marked. Artist chips are sorted by event count and hide artists with nothing to show; with many artists, the searchable "All artists" menu finds one fast. Long lists load more as you scroll.
 - **Region filter**: events are sorted by venue into Kanto, Kansai, Tokai, Kyushu & Okinawa, elsewhere in Japan, Taiwan, overseas, online and other. The server slowly looks up venue addresses on Eventernote in the background (at least 1 second apart, with a daily cap, and paused while anyone is waiting for data). Until a venue's address is known, its region is guessed from the venue and event names.
 - **Favorites sync**: your follow list mirrors your Eventernote favorites. Add or remove artists on Eventernote and the change shows up here automatically.
 - **Attended events**: the events you've attended, with a bar chart of events per month (per year when showing all time); click a bar to filter. It shows this year by default, and you can switch to all time, a year, or a month.

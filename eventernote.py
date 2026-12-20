@@ -118,7 +118,9 @@ def _check_open():
         raise FetchError("daily_cap", 503)
 
 
-def fetch(path, who, force=False, ttl=CACHE_TTL, force_age=FORCE_MIN_AGE):
+def fetch(path, who, force=False, ttl=CACHE_TTL, force_age=FORCE_MIN_AGE, background=False):
+    if not background:
+        _net["last_visitor"] = time.time()  # background work waits until visitors have been quiet for a while
     """Return (html, fetched_at, stale), where stale means old data served because a refresh failed. who is a Who, used for budgets."""
     cache = CACHE_DIR / (hashlib.sha256(path.encode()).hexdigest() + ".json")
 

@@ -18,6 +18,7 @@ from settings import C
 DAILY_MAX = C["venues"]["daily_max"]
 RETRY_AGE = C["venues"]["retry_days"] * 86400
 GAP = 1.0             # seconds between venue requests, on top of the site-wide gap
+QUIET = 10.0          # only fetch once no visitor has asked Eventernote for anything for this long
 MAX_QUEUE = 5000
 WHO = en.Who("venues", False)  # its own request budget, so visitors' budgets are untouched
 
@@ -55,7 +56,7 @@ def annotate(result):
 
 def _fetch_one(pid, name):
     try:
-        page, _, _ = en.fetch(f"/places/{pid}", WHO, ttl=86400)
+        page, _, _ = en.fetch(f"/places/{pid}", WHO, ttl=86400, background=True)
     except en.FetchError as e:
         if e.code == "page_not_found":  # gone for good: remember it, empty, and stop asking
             store.save_venue(pid, name, {}, detect_region("", name), ok=True)
@@ -87,8 +88,9 @@ def worker():
         if _day["count"] >= DAILY_MAX:
             time.sleep(600)  # done for today; check again later
             continue
-        if sum(en._waiting.values()):  # visitors first
-            time.sleep(GAP)
+        idle = time.time() - en._net.get("last_visitor", 0)
+        if idle < QUIET or sum(en._waiting.values()):  # visitors first: a page load sends many requests in a row
+            time.sleep(max(GAP, QUIET - idle))
             continue
         try:
             _day["count"] += 1

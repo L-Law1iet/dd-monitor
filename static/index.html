@@ -146,7 +146,18 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chips.recent{margin:8px 0 0}#gState{overflow-wrap:anywhere}.chips.recent:empty{display:none}
+.chips.recent{margin:8px 0 0}
+.chip.toggle{color:var(--acc);font-weight:600;background:none;box-shadow:inset 0 0 0 1px var(--hair)}
+.brk{display:none}
+/* Artist picker: a dropdown with a search box, for long follow lists */
+.pick .dd-list{left:auto;right:0;width:min(300px,86vw);display:flex;flex-direction:column;overflow:hidden;padding:8px}
+.pick .dd-list[hidden]{display:none}
+.pick input{width:100%;margin:0 0 6px}
+.pick ul{list-style:none;margin:0;padding:0;overflow:auto;max-height:min(300px,50vh);scrollbar-width:thin;scrollbar-color:var(--axis) transparent}
+.pick li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.pick li .n{color:var(--mute);font-weight:400}
+.pick .none{padding:8px;color:var(--mute);cursor:default}
+.pick .dd-btn>span{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sentinel{height:1px}#gState{overflow-wrap:anywhere}.chips.recent:empty{display:none}
 .viewbar{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 8px 8px 14px;border-radius:14px;background:var(--soft);color:var(--acc);font-weight:600}
 .viewbar #viewText{flex:1;min-width:0;overflow-wrap:anywhere}.viewbar a{color:inherit}.viewbar button{flex:none}
 .chip{border-radius:20px;padding:2px 11px;font-size:13.5px}.chip[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
@@ -200,7 +211,7 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
   .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:8px}
   .top .head{margin:0 auto 0 0;align-items:center;gap:4px}.top .head h2{display:none}.top .head .mute{font-size:14px;font-weight:600;color:var(--ink)}
   .top .bar{margin:0}
-  #page-feed .top .bar{display:contents}#page-feed .search{order:9;flex:1 1 100%}#page-feed .dd-btn{min-width:0;padding:7px 8px 7px 12px}
+  #page-feed .top .bar{display:contents}#page-feed .brk{display:block;order:8;flex:0 0 100%;height:0}#page-feed .search{order:9;flex:1 1 0;min-width:0}#page-feed .pick{order:10}#page-feed .dd-btn{min-width:0;padding:7px 8px 7px 12px}
   .top .info{display:inline-flex;padding:4px;line-height:0;background:none;box-shadow:none;color:var(--mute)}.top .info[aria-expanded=true]{color:var(--acc)}
   .note:not(.show){display:none}.note{margin:0 0 10px}
   /* Artist chips scroll sideways in one line */
@@ -253,6 +264,7 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
         <input id="filter" class="search" type="search" data-t-ph="filterHint" data-t-aria="filterHint">
         <select id="feedPeriod" data-t-aria="year"></select><select id="feedPeriodM" data-t-aria="month" hidden></select>
         <select id="feedRegion" data-t-aria="region"><option value="all"></option></select>
+        <i class="brk"></i><div class="dd pick" id="artistPick"></div>
       </div>
     </div>
     <div class="chips" id="chips"></div>
@@ -467,6 +479,7 @@ for (const b of document.querySelectorAll('.info')) b.onclick = () => {
 const phone = matchMedia('(max-width: 767px)');
 const placeStatus = () => phone.matches ? $('foot').append($('status')) : document.querySelector('header h1').after($('status'));
 phone.addEventListener('change', placeStatus); placeStatus();
+phone.addEventListener('change', () => { if (cfg.today) render(); });  // chips fold on wide screens only
 // Phones: language and theme in the settings sheet
 $('lang2').append(...[...$('lang').options].map(o => new Option(o.text, o.value, false, o.selected)));
 $('lang2').onchange = () => { $('lang').value = $('lang2').value; $('lang').onchange(); };
@@ -482,7 +495,7 @@ $('minePeriod').dataset.default = $('feedPeriod').dataset.default = 'all';
 $('historyPeriod').dataset.desc = $('statsPeriod').dataset.desc = '1';
 const SITE = 'https://www.eventernote.com';
 const RANK_ROWS = 10;
-const showAll = {artist: false, spend: false};
+const showAll = {artist: false, spend: false, chips: false};
 // viewing: someone else's Eventernote ID shown read-only in My events and Attended, or ''
 let viewing = '';
 try { viewing = sessionStorage.getItem('viewing') || ''; } catch {}
@@ -548,7 +561,7 @@ function noImage(e, size) {
 }
 function picture(e, size, lazy = true) {
   if (!e.image) return noImage(e, size);
-  const img = el('img', {src: e.image, alt: '', loading: lazy ? 'lazy' : 'eager', referrerPolicy: 'no-referrer'});
+  const img = el('img', {src: e.image, alt: '', loading: lazy ? 'lazy' : 'eager', decoding: 'async', referrerPolicy: 'no-referrer'});
   img.onerror = () => img.replaceWith(noImage(e, size));
   return img;
 }
@@ -600,35 +613,62 @@ function renderHero(e, tagsOf) {
       el('div', {className: 'mute meta'}, el('span', {}, icon('calendar', 14), fmt(e.date, {year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'}))),
       eventMeta(e), ...tagsOf(e), el('div', {className: 'htk'}, ...ticketBits(e)))].filter(Boolean));
 }
-function timeline(box, events, tagsOf, withTicket = false) {
-  const out = [];
-  let month = '', date = '', evs;
-  for (const e of events) {
-    if (e.date.slice(0, 7) !== month) {
-      month = e.date.slice(0, 7);
-      out.push(el('div', {className: 'month', textContent: fmt(e.date, {year: 'numeric', month: 'long'})}));
+// Long lists show PAGE events at first and add more as the reader nears the end.
+// key names the filters: while it stays the same, a re-render keeps what was already shown.
+const PAGE = 30;
+const pager = new IntersectionObserver(entries => { for (const x of entries) if (x.isIntersecting) x.target.more(); }, {rootMargin: '800px 0px'});
+function timeline(box, events, tagsOf, withTicket = false, key = null) {
+  if (key == null) box.limit = Infinity;
+  else if (box.pageKey !== key) { box.pageKey = key; box.limit = PAGE; }
+  if (box.sentinel) { pager.unobserve(box.sentinel); box.sentinel = null; }
+  let month = '', date = '', evs, i = 0;
+  const add = upto => {
+    const out = [];
+    for (; i < Math.min(upto, events.length); i++) {
+      const e = events[i];
+      if (e.date.slice(0, 7) !== month) {
+        month = e.date.slice(0, 7);
+        out.push(el('div', {className: 'month', textContent: fmt(e.date, {year: 'numeric', month: 'long'})}));
+      }
+      if (e.date !== date) {
+        date = e.date;
+        const n = daysTo(date);
+        evs = el('div', {className: 'evs'});
+        out.push(el('div', {className: 'day'},
+          el('div', {className: 'date' + (n >= 0 && n <= 7 ? ' soon' : '')}, el('b', {textContent: fmt(date, {month: LOCALE === 'en-US' ? 'short' : 'numeric', day: 'numeric'})}),
+            el('span', {className: 'mute', textContent: t('weekday', {d: fmt(date, {weekday: 'short'})})}), el('div', {className: 'mute', textContent: rel(n)})), evs));
+      }
+      evs.append(card(e, tagsOf(e), withTicket));  // a day split across pages keeps filling the same group
     }
-    if (e.date !== date) {
-      date = e.date;
-      const n = daysTo(date);
-      evs = el('div', {className: 'evs'});
-      out.push(el('div', {className: 'day'},
-        el('div', {className: 'date' + (n >= 0 && n <= 7 ? ' soon' : '')}, el('b', {textContent: fmt(date, {month: LOCALE === 'en-US' ? 'short' : 'numeric', day: 'numeric'})}),
-          el('span', {className: 'mute', textContent: t('weekday', {d: fmt(date, {weekday: 'short'})})}), el('div', {className: 'mute', textContent: rel(n)})), evs));
-    }
-    evs.append(card(e, tagsOf(e), withTicket));
-  }
-  box.replaceChildren(...out);
+    return out;
+  };
+  const first = add(box.limit);
+  if (i >= events.length) return box.replaceChildren(...first);
+  const sentinel = box.sentinel = el('div', {className: 'sentinel'});
+  sentinel.more = () => {
+    box.limit = i + PAGE;
+    sentinel.before(...add(box.limit));
+    pager.unobserve(sentinel);
+    if (i >= events.length) { sentinel.remove(); box.sentinel = null; }
+    else pager.observe(sentinel);  // observing again reports at once if it is still near the screen
+  };
+  box.replaceChildren(...first, sentinel);
+  pager.observe(sentinel);
 }
 const note = (box, text, cls = 'mute') => box.replaceChildren(el('p', {className: cls, textContent: text}));
 
 // Tabs: #mine / #feed / #history in the URL, so Back works
 const PAGES = ['mine', 'feed', 'history', 'stats'];
+const curPage = () => PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'mine';
 function showPage() {
-  const cur = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'mine';
+  const cur = curPage();
   for (const p of PAGES) { $('page-' + p).hidden = p !== cur; $('tab-' + p).setAttribute('aria-selected', p === cur); }
 }
-addEventListener('hashchange', showPage);
+// Only the page on screen is drawn; switching pages draws the new one
+addEventListener('hashchange', () => { showPage(); if (cfg.today) render(); });
+// While many lists arrive, draw at most every 300 ms instead of once per list
+let renderTimer = 0;
+function renderSoon() { if (!renderTimer) renderTimer = setTimeout(() => { renderTimer = 0; render(); }, 300); }
 
 // Period menus: All, plus the years and months found in the data
 const inPeriod = (v, d) => v === 'all' || d.startsWith(v.slice(1));
@@ -690,38 +730,42 @@ function render() {
   // ...but only while it falls inside the chosen year or month
   const up = mine && !mineErr ? mine.events.find(x => daysTo(x.date) >= 0) : null;
   const next = up && inPeriod(mp, up.date) ? up : null;
-  renderHero(next, artistTags);
-  if (mine && !mineErr && mineShown.length) timeline($('mine'), mineShown.filter(e => e !== next), artistTags, true);
-
-  // Followed artists: merge duplicate events
-  const merged = new Map();
-  const acts = actors();
-  for (const a of acts) for (const e of feeds[a.id]?.events || []) {
-    if (!merged.has(e.id)) merged.set(e.id, {...e, by: []});
-    merged.get(e.id).by.push(a.id);
+  const page = curPage();
+  if (page === 'mine') {
+    renderHero(next, artistTags);
+    if (mine && !mineErr && mineShown.length) timeline($('mine'), mineShown.filter(e => e !== next), artistTags, true);
   }
-  const kw = $('filter').value.trim().toLowerCase(), all = [...merged.values()];
+
+  // Followed artists: one timeline, with events shared by several artists merged
+  const acts = actors(), all = mergedFeed(acts);
+  const kw = $('filter').value.trim().toLowerCase();
   const fp = periodMenu($('feedPeriod'), all.map(e => e.date));
   const inRange = all.filter(e => inPeriod(fp, e.date));
   // Every filter narrows the others (AND); each region option counts what the other filters leave
   const region = $('feedRegion').value || 'all', regionOf = e => e.region || 'other';
   const inRegion = e => region === 'all' || regionOf(e) === region;
-  const base = inRange.filter(e => (only == null || e.by.includes(only)) &&
-      (!kw || [e.title, e.place, ...e.actors.map(a => a.name)].join(' ').toLowerCase().includes(kw)));
+  const matchKw = e => !kw || e.hay.includes(kw);
+  const base = inRange.filter(e => (only == null || e.by.includes(only)) && matchKw(e));
   const perRegion = {};
   for (const e of base) perRegion[regionOf(e)] = (perRegion[regionOf(e)] || 0) + 1;
   $('feedRegion').replaceChildren(new Option(`${t('allRegions')} (${base.length})`, 'all'),
     ...REGIONS.filter(k => perRegion[k] || k === region).map(k => new Option(`${t('region_' + k)} (${perRegion[k] || 0})`, k)));
   $('feedRegion').value = region;
-  const shown = base.filter(inRegion)
-    .sort((a, b) => (a.date + (a.start || a.open || '99')).localeCompare(b.date + (b.start || b.open || '99')));
-  $('chips').replaceChildren(...acts.map(a => {
-    const c = inRange.filter(e => e.by.includes(a.id) && inRegion(e)).length;
-    const b = el('button', {className: 'chip', textContent: `${a.name} ${errors[a.id] ? t('loadFailed') : feeds[a.id] ? c : '…'}`, title: errors[a.id] || ''});
-    b.setAttribute('aria-pressed', only === a.id);
-    b.onclick = () => { only = only === a.id ? null : a.id; render(); };
-    return b;
-  }));
+  const shown = base.filter(inRegion);  // mergedFeed() is already in date order
+  // Events per artist under the other filters, counted in one pass
+  const perArtist = new Map();
+  let anyArtist = 0;
+  for (const e of inRange) if (inRegion(e) && matchKw(e)) {
+    anyArtist++;
+    for (const id of e.by) perArtist.set(id, (perArtist.get(id) || 0) + 1);
+  }
+  const ranked = acts.filter(a => feeds[a.id]).map(a => ({...a, n: perArtist.get(a.id) || 0}))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, LOCALE));
+  const pickable = ranked.filter(a => a.n || a.id === only);
+  if (curPage() === 'feed') {
+    renderChips(pickable, acts.filter(a => errors[a.id]));
+    artistPick.update(pickable, only, anyArtist);
+  }
   const waitActors = viewing && !viewActors;  // the viewed ID's favorites are still loading
   const loading = acts.filter(a => !feeds[a.id] && !errors[a.id]).length + (waitActors && !viewActorsErr ? 1 : 0);
   $('feedInfo').textContent = acts.length ? t('eventCount', {n: shown.length}) : '';
@@ -735,10 +779,11 @@ function render() {
     $('feed').replaceChildren(el('div', {className: 'empty'}, icon('search', 32), el('p', {textContent: t('noMatch')}),
       filtered ? el('button', {type: 'button', onclick: clearFeedFilters}, icon('x', 15), t('clearFilters')) : null));
   }
-  else timeline($('feed'), shown, e => [
+  else if (curPage() === 'feed') timeline($('feed'), shown, e => [
     ...e.by.map(id => el('span', {className: 'tag', textContent: names.get(id)})),
     joined.has(e.id) ? el('span', {className: 'tag ok'}, icon('check', 13), t('joined'))
-      : busy.has(e.date) ? el('span', {className: 'tag warn'}, icon('alert', 13), t('conflict')) : null]);
+      : busy.has(e.date) ? el('span', {className: 'tag warn'}, icon('alert', 13), t('conflict')) : null], false,
+    [kw, only, region, fp, viewing].join('|'));
 
   $('refresh').classList.toggle('spin', !!loading || (enId() && !mine && !mineErr));
   const loaded = [mine, ...acts.map(a => feeds[a.id])].filter(Boolean);
@@ -747,7 +792,108 @@ function render() {
 
   renderHistory();
 }
-function renderHistory() { renderAttended(); renderStats(); }
+function renderHistory() { const p = curPage(); if (p === 'history') renderAttended(); else if (p === 'stats') renderStats(); }
+// Merging every artist's list is redone only when a list arrives or the artists change
+let feedsVer = 0;
+const feedMemo = {key: null, all: []};
+function mergedFeed(acts) {
+  const key = feedsVer + '|' + acts.map(a => a.id).join(',');
+  if (feedMemo.key === key) return feedMemo.all;
+  const merged = new Map();
+  for (const a of acts) for (const e of feeds[a.id]?.events || []) {
+    if (!merged.has(e.id)) merged.set(e.id, {...e, by: [], hay: [e.title, e.place, ...e.actors.map(x => x.name)].join(' ').toLowerCase()});
+    merged.get(e.id).by.push(a.id);
+  }
+  feedMemo.key = key;
+  feedMemo.all = [...merged.values()].sort((a, b) => (a.date + (a.start || a.open || '99')).localeCompare(b.date + (b.start || b.open || '99')));
+  return feedMemo.all;
+}
+const pickArtist = id => { only = only === id ? null : id; render(); };
+// Artist chips: busiest first, artists with nothing left hidden; on wide screens only CHIPS_SHOWN until expanded
+const CHIPS_SHOWN = 12;
+function renderChips(list, failed) {
+  const chip = a => {
+    const b = el('button', {className: 'chip', textContent: `${a.name} ${a.n}`, onclick: () => pickArtist(a.id)});
+    b.setAttribute('aria-pressed', only === a.id);
+    return b;
+  };
+  let shown = list;
+  const fold = !phone.matches && list.length > CHIPS_SHOWN;
+  if (fold && !showAll.chips) {
+    shown = list.slice(0, CHIPS_SHOWN);
+    const sel = list.find(a => a.id === only);
+    if (sel && !shown.includes(sel)) shown = [...shown, sel];  // the picked artist always stays visible
+  }
+  const toggle = fold && el('button', {className: 'chip toggle', type: 'button',
+    textContent: showAll.chips ? t('showLess') : t('showAllN', {n: list.length - shown.length}),
+    onclick: () => { showAll.chips = !showAll.chips; render(); }});
+  if (toggle) toggle.setAttribute('aria-expanded', showAll.chips);
+  $('chips').replaceChildren(...shown.map(chip), toggle,
+    ...failed.map(a => el('button', {className: 'chip', textContent: `${a.name} ${t('loadFailed')}`, title: errors[a.id], disabled: true})));
+}
+// Searchable artist menu next to the region menu
+const artistPick = (() => {
+  const box = $('artistPick');
+  const btn = el('button', {type: 'button', className: 'dd-btn'});
+  const q = el('input', {type: 'search', autocomplete: 'off'});
+  const ul = el('ul', {id: 'artistPick-list'});
+  const panel = el('div', {className: 'dd-list', hidden: true}, q, ul);
+  btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+  ul.setAttribute('role', 'listbox'); q.setAttribute('aria-controls', ul.id);
+  box.append(btn, panel);
+  let opts = [], sel = null, total = 0, act = 0, rows = [];
+  const label = () => {
+    const a = opts.find(x => x.id === sel);
+    btn.replaceChildren(el('span', {textContent: a ? `${a.name} (${a.n})` : `${t('allArtists')} (${total})`}), icon('chevron', 16));
+    btn.setAttribute('aria-label', t('allArtists'));
+    q.placeholder = t('findArtist'); q.setAttribute('aria-label', t('findArtist')); ul.setAttribute('aria-label', t('allArtists'));
+  };
+  const fill = () => {
+    const kw = q.value.trim().toLowerCase();
+    rows = [...(kw ? [] : [{id: null, name: t('allArtists'), n: total}]), ...opts.filter(a => !kw || a.name.toLowerCase().includes(kw))];
+    act = Math.max(0, Math.min(act, rows.length - 1));
+    ul.replaceChildren(...rows.map((a, i) => {
+      const li = el('li', {id: `artistPick-o${i}`, className: i === act ? 'act' : ''}, icon('check', 16),
+        el('span', {className: 'nm', textContent: a.name}), el('span', {className: 'n', textContent: a.n}));
+      li.setAttribute('role', 'option'); li.setAttribute('aria-selected', a.id === sel);
+      li.onclick = () => choose(i);
+      li.onpointermove = () => move(i, false);
+      return li;
+    }), ...(rows.length ? [] : [el('li', {className: 'none', textContent: t('noArtistMatch')})]));
+    if (rows.length) q.setAttribute('aria-activedescendant', `artistPick-o${act}`);
+  };
+  const move = (i, scroll = true) => {
+    if (!rows.length) return;
+    act = Math.max(0, Math.min(rows.length - 1, i));
+    [...ul.children].forEach((li, j) => li.classList.toggle('act', j === act));
+    q.setAttribute('aria-activedescendant', `artistPick-o${act}`);
+    if (scroll) ul.children[act].scrollIntoView({block: 'nearest'});
+  };
+  const outside = ev => { if (!box.contains(ev.target)) close(false); };
+  const open = () => {
+    q.value = ''; act = Math.max(0, opts.findIndex(a => a.id === sel) + 1); fill();
+    panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    q.focus(); move(act);
+    document.addEventListener('pointerdown', outside, true);
+  };
+  const close = (refocus = true) => {
+    panel.hidden = true; btn.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', outside, true);
+    if (refocus) btn.focus();
+  };
+  const choose = i => { const a = rows[i]; close(); if (a && a.id !== only) { only = a.id; render(); } };
+  btn.onclick = () => panel.hidden ? open() : close();
+  btn.onkeydown = ev => { if (['ArrowDown', 'ArrowUp'].includes(ev.key)) { ev.preventDefault(); open(); } };
+  q.oninput = () => { act = 0; fill(); };
+  q.onkeydown = ev => {
+    const k = ev.key;
+    if (k === 'ArrowDown') move(act + 1); else if (k === 'ArrowUp') move(act - 1);
+    else if (k === 'Enter') choose(act); else if (k === 'Escape') close();
+    else if (k === 'Tab') { close(false); return; } else return;
+    ev.preventDefault();
+  };
+  return {update(list, picked, n) { opts = list; sel = picked; total = n; label(); if (!panel.hidden) fill(); }};
+})();
 function clearFeedFilters() {
   $('filter').value = ''; only = null;
   $('feedRegion').value = 'all'; $('feedPeriod').value = 'all'; $('feedPeriodM').value = '';
@@ -768,7 +914,8 @@ function renderAttended() {
   $('historyInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '');
   const names = new Map(actors().map(a => [a.id, a.name]));
   periodChart(hp);
-  if (events.length) timeline($('historyEvents'), events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: names.get(a.id)})), true);
+  if (events.length) timeline($('historyEvents'), events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: names.get(a.id)})), true,
+    [hp, viewing].join('|'));
   else note($('historyEvents'), t('historyEmpty'));
 }
 // Column chart above the attended list: months of the chosen year, or years when "All" is chosen.
@@ -965,7 +1112,7 @@ function renderStats() {
 async function setCfg(c) { cfg = {...cfg, ...c}; }
 async function load(force = false, sync = true) {
   const me = ++run, f = force ? 'force=1' : '';
-  if (force) { feeds = {}; mine = null; }
+  if (force) { feeds = {}; feedsVer++; mine = null; }
   errors = {}; mineErr = '';
   render();
   // Catch up with Eventernote favorites first; on failure keep the current list
@@ -985,10 +1132,12 @@ async function load(force = false, sync = true) {
     try { const d = await patient('mine?' + f + viewQuery('&'), () => me === run); if (me === run) mine = d; } catch (e) { if (me === run) mineErr = e.message; }
   });
   for (const a of actors()) if (!feeds[a.id]) jobs.push(async () => {
-    try { const d = await patient(`actor?id=${a.id}&${f}` + viewQuery('&'), () => me === run); if (me === run) feeds[a.id] = d; } catch (e) { if (me === run) errors[a.id] = e.message; }
+    try { const d = await patient(`actor?id=${a.id}&${f}` + viewQuery('&'), () => me === run); if (me === run) { feeds[a.id] = d; feedsVer++; } } catch (e) { if (me === run) errors[a.id] = e.message; }
   });
-  const worker = async () => { while (jobs.length && me === run) { await jobs.shift()(); if (me === run) render(); } };
-  await Promise.all([worker(), worker(), worker()]);
+  // 4 at a time, the server's per-account queue limit; cached lists come back at once
+  const worker = async () => { while (jobs.length && me === run) { await jobs.shift()(); if (me === run) renderSoon(); } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  if (me === run) render();
   // Load attended events last so they don't slow down the event lists
   history = null; historyErr = ''; renderHistory();
   if (!enId() || me !== run) return;
