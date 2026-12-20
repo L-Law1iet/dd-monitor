@@ -146,6 +146,9 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips.recent{margin:8px 0 0}.chips.recent:empty{display:none}
+.viewbar{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 8px 8px 14px;border-radius:14px;background:var(--soft);color:var(--acc);font-weight:600}
+.viewbar #viewText{flex:1;min-width:0;overflow-wrap:anywhere}.viewbar a{color:inherit}.viewbar button{flex:none}
 .chip{border-radius:20px;padding:2px 11px;font-size:13.5px}.chip[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
 dialog{width:min(520px,92vw);border:0;border-radius:18px;background:var(--raise);color:var(--ink);padding:20px;box-shadow:var(--shadow-lg)}
 dialog::backdrop{background:var(--scrim)}
@@ -228,6 +231,7 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
     <button id="open" class="icon" data-icon="gear" data-icon-size="20" data-t-aria="settings" data-t-title="settings"></button>
   </header>
   <div class="bar" id="guestBar" hidden><span class="mute" style="flex:1;min-width:220px" data-t="guestNote"></span><button id="toReg" class="icon" data-icon="userPlus" data-icon-size="20" data-t-aria="createAccount" data-t-title="createAccount"></button></div>
+  <div class="viewbar" id="viewBar" hidden><span data-icon="eye"></span><span id="viewText"></span><button id="viewBack" data-t="viewBack"></button></div>
   <nav class="tabs" role="tablist">
     <a href="#mine" role="tab" id="tab-mine" aria-controls="page-mine"><span data-t="tabMine" data-icon="calendar"></span><span class="short" data-t="tabMineS"></span><span class="n" id="mineN" hidden></span></a>
     <a href="#feed" role="tab" id="tab-feed" aria-controls="page-feed"><span data-t="tabFeed" data-icon="mic"></span><span class="short" data-t="tabFeedS"></span><span class="n" id="feedN" hidden></span></a>
@@ -318,8 +322,17 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
     <div id="regGoogle" hidden><a class="btn gsi" href="/auth/google" data-t="googleSignup" data-icon="google"></a></div>
   </section>
   <section id="acct" hidden>
-    <div class="sh" data-t="googleAccount" data-icon="key"></div>
-    <div class="row" style="border:0"><span class="mute" id="gState"></span><a class="btn gsi" id="gLink" href="/auth/google?mode=link" data-t="googleLink" data-icon="google"></a><button id="gUnlink" data-t="googleUnlink" data-icon="unlink"></button></div>
+    <div class="sh" data-t="signInSection" data-icon="lock"></div>
+    <div class="mute" id="pwState"></div>
+    <form id="pwForm" style="flex-wrap:wrap">
+      <input id="pwName" autocomplete="username" hidden>
+      <input id="pwCur" type="password" maxlength="128" autocomplete="current-password" data-t-ph="currentPassword" data-t-aria="currentPassword">
+      <input id="pwNew" type="password" required minlength="8" maxlength="128" autocomplete="new-password" data-t-ph="newPasswordHint" data-t-aria="newPassword">
+      <button id="pwBtn" data-icon="lock"><span id="pwBtnT"></span></button>
+    </form>
+    <p class="mute" id="pwMsg" role="status"></p>
+    <div class="sh sep" data-t="googleAccount" data-icon="key"></div>
+    <div class="row" style="border:0;flex-wrap:wrap"><span class="mute" id="gState"></span><a class="btn gsi" id="gLink" href="/auth/google?mode=link" data-t="googleLink" data-icon="google"></a><a class="btn gsi" id="gRelink" href="/auth/google?mode=link" data-t="googleRelink" data-icon="google"></a><button id="gUnlink" data-t="googleUnlink" data-icon="unlink"></button></div>
     <div class="sh sep" data-t="ticketRecords" data-icon="ticket"></div>
     <div class="row" style="border:0"><span class="mute" id="tCount"></span><a class="btn" href="/api/tickets.csv" download data-t="downloadCsv" data-icon="download"></a></div>
   </section>
@@ -327,6 +340,10 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
     <label class="sh" for="user" data-t="enLabel" data-icon="user"></label>
     <form id="userForm"><input id="user" required autocomplete="off" data-t-ph="idExample"><button data-t="saveImport" data-icon="download"></button></form>
     <div class="mute" data-t="importNote"></div>
+    <label class="sh sep" for="viewId" data-t="viewOther" data-icon="eye"></label>
+    <form id="viewForm"><input id="viewId" required autocomplete="off" data-t-ph="idExample"><button data-t="view" data-icon="eye"></button></form>
+    <div class="mute" data-t="viewNote"></div>
+    <div class="chips recent" id="recentViews"></div>
   </section>
   <section>
     <label class="sh" for="q" data-t="addFollow" data-icon="plus"></label>
@@ -471,6 +488,11 @@ $('historyPeriod').dataset.desc = $('statsPeriod').dataset.desc = '1';
 const SITE = 'https://www.eventernote.com';
 const RANK_ROWS = 10;
 const showAll = {artist: false, spend: false};
+// viewing: someone else's Eventernote ID shown read-only in My events and Attended, or ''
+let viewing = '';
+try { viewing = sessionStorage.getItem('viewing') || ''; } catch {}
+const enId = () => viewing || cfg.user;
+const viewQuery = (sep = '?') => viewing ? sep + 'user=' + encodeURIComponent(viewing) : '';
 let cfg = {user: '', actors: [], today: ''}, tickets = {}, editing = null, history = null, historyErr = '', mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
 
 // Always build nodes with textContent so outside text is never parsed as HTML
@@ -508,6 +530,7 @@ const CURRENCIES = ['JPY', 'TWD', 'USD', 'KRW', 'HKD', 'CNY', 'EUR'];
 const SYMBOLS = {JPY: '¥', TWD: 'NT$', USD: 'US$', KRW: '₩', HKD: 'HK$', CNY: 'CN¥', EUR: '€'};
 const money = (v, c) => SYMBOLS[c] + v.toLocaleString(LOCALE, {maximumFractionDigits: ['JPY', 'KRW', 'TWD'].includes(c) ? 0 : 2});
 function ticketBits(e) {
+  if (viewing) return [];  // someone else's events: your ticket records don't apply
   const tk = tickets[e.id];
   // Each recorded detail with its own icon, matching the ticket dialog
   const seat = tk && [tk.seat_type, tk.seat].filter(Boolean).join('・');
@@ -643,7 +666,16 @@ function render() {
   $('acct').hidden = cfg.guest; $('regGoogle').hidden = !cfg.google;
   $('gState').textContent = cfg.googleLinked ? (cfg.googleEmail ? t('googleLinked', {email: cfg.googleEmail}) : t('googleLinkedNoEmail'))
     : cfg.google ? t('googleNotLinked') : t('googleOff');
-  $('gLink').hidden = !cfg.google || cfg.googleLinked; $('gUnlink').hidden = !cfg.googleLinked || !cfg.hasPassword;
+  $('gLink').hidden = !cfg.google || cfg.googleLinked; $('gRelink').hidden = !cfg.google || !cfg.googleLinked;
+  $('gUnlink').hidden = !cfg.googleLinked;
+  $('pwState').textContent = t(cfg.hasPassword ? 'pwSet' : 'pwNotSet', {name: cfg.name});
+  $('pwName').value = cfg.name || ''; $('pwCur').hidden = !cfg.hasPassword; $('pwCur').required = !!cfg.hasPassword;
+  $('pwBtnT').textContent = t(cfg.hasPassword ? 'changePassword' : 'setPassword');
+  $('viewBar').hidden = !viewing;
+  if (viewing) $('viewText').replaceChildren(...t('viewingAs', {id: '\u0000'}).split('\u0000').flatMap((s, i) =>
+    i ? [el('a', {href: `${SITE}/users/${encodeURIComponent(viewing)}/`, target: '_blank', rel: 'noopener', textContent: viewing}), s] : [s]));
+  $('recentViews').replaceChildren(...recentViews().filter(id => id !== viewing).map(id =>
+    el('button', {type: 'button', className: 'chip', textContent: id, onclick: () => startViewing(id)})));
   $('tCount').textContent = t('ticketCount', {n: Object.keys(tickets).length});
   const artistTags = e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: a.name}));
   // My events
@@ -651,7 +683,7 @@ function render() {
   const mineShown = (mine?.events || []).filter(e => inPeriod(mp, e.date));
   $('mineInfo').textContent = mine ? t('eventCount', {n: mineShown.length}) : '';
   $('mineN').hidden = !mine; $('mineN').textContent = mine?.events.length ?? '';
-  if (!cfg.user) note($('mine'), t('needId'));
+  if (!enId()) note($('mine'), t('needId'));
   else if (mineErr) note($('mine'), mineErr, 'err');
   else if (!mine) note($('mine'), t('loading'));
   else if (!mine.events.length) note($('mine'), t('noMyEvents'));
@@ -707,7 +739,7 @@ function render() {
     joined.has(e.id) ? el('span', {className: 'tag ok'}, icon('check', 13), t('joined'))
       : busy.has(e.date) ? el('span', {className: 'tag warn'}, icon('alert', 13), t('conflict')) : null]);
 
-  $('refresh').classList.toggle('spin', !!loading || (cfg.user && !mine && !mineErr));
+  $('refresh').classList.toggle('spin', !!loading || (enId() && !mine && !mineErr));
   const loaded = [mine, ...cfg.actors.map(a => feeds[a.id])].filter(Boolean);
   $('status').textContent = loading ? t('loadingLeft', {n: loading}) : loaded.length
     ? t('dataTime', {time: new Date(Math.min(...loaded.map(x => x.fetchedAt)) * 1000).toLocaleString(LOCALE, {dateStyle: 'short', timeStyle: 'short'})}) + (loaded.some(x => x.stale) ? t('stale') : '') : '';
@@ -724,7 +756,7 @@ function clearFeedFilters() {
   render();
 }
 // Shared by both pages: the history message (no ID / loading / error), or '' once data is in
-const historyMsg = () => !cfg.user ? t('needId') : historyErr || (!history && t('loading')) || '';
+const historyMsg = () => !enId() ? t('needId') : historyErr || (!history && t('loading')) || '';
 function renderAttended() {
   $('historyInfo').textContent = '';
   const sel = $('historyPeriod');
@@ -883,7 +915,7 @@ function renderStats() {
   const spend = {}, byArtist = new Map(), other = {};
   const add = (bag, c, v) => { bag[c] = (bag[c] || 0) + v; };
   for (const e of events) {
-    const tk = tickets[e.id];
+    const tk = viewing ? null : tickets[e.id];
     if (tk?.price == null) continue;
     add(spend, tk.currency, tk.price);
     const on = [...new Set(e.actors.filter(a => names.has(a.id)).map(a => a.id))];
@@ -944,8 +976,8 @@ async function load(force = false, sync = true) {
   }
   if (!cfg.guest) api('tickets').then(d => { if (me !== run) return; tickets = Object.fromEntries(d.tickets.map(x => [x.id, x])); render(); renderHistory(); }).catch(() => {});
   const jobs = [];
-  if (cfg.user && !mine) jobs.push(async () => {
-    try { const d = await patient('mine?' + f, () => me === run); if (me === run) mine = d; } catch (e) { if (me === run) mineErr = e.message; }
+  if (enId() && !mine) jobs.push(async () => {
+    try { const d = await patient('mine?' + f + viewQuery('&'), () => me === run); if (me === run) mine = d; } catch (e) { if (me === run) mineErr = e.message; }
   });
   for (const a of cfg.actors) if (!feeds[a.id]) jobs.push(async () => {
     try { const d = await patient(`actor?id=${a.id}&${f}`, () => me === run); if (me === run) feeds[a.id] = d; } catch (e) { if (me === run) errors[a.id] = e.message; }
@@ -954,8 +986,8 @@ async function load(force = false, sync = true) {
   await Promise.all([worker(), worker(), worker()]);
   // Load attended events last so they don't slow down the event lists
   history = null; historyErr = ''; renderHistory();
-  if (!cfg.user || me !== run) return;
-  try { const d = await patient('history', () => me === run); if (me === run) history = d; } catch (e) { if (me === run) historyErr = e.message; }
+  if (!enId() || me !== run) return;
+  try { const d = await patient('history' + viewQuery(), () => me === run); if (me === run) history = d; } catch (e) { if (me === run) historyErr = e.message; }
   if (me === run) renderHistory();
 }
 async function act(fn) {
@@ -966,7 +998,7 @@ async function busy(form, fn) {
   const b = form.querySelector('button'); b.disabled = true;
   try { await fn(); } finally { b.disabled = false; }
 }
-$('open').onclick = () => { $('user').value = cfg.user; $('dlgErr').textContent = ''; $('linkBox').hidden = true;
+$('open').onclick = () => { $('user').value = cfg.user; $('dlgErr').textContent = $('pwMsg').textContent = ''; $('linkBox').hidden = true;
   $('admin').hidden = !cfg.admin;
   $('dlg').showModal(); if (cfg.admin) tryDo(loadAdmin); };
 $('toReg').onclick = () => { $('open').click(); $('regName').focus(); };
@@ -986,6 +1018,36 @@ for (const [id, fn] of [['minePeriod', render], ['feedPeriod', render], ['histor
 $('userForm').onsubmit = ev => {
   ev.preventDefault();
   busy(ev.target, () => act(async () => { await setCfg(await api('user', {user: $('user').value})); mine = null; $('user').value = cfg.user; if (cfg.skipped) $('dlgErr').textContent = t('skipped', {n: cfg.skipped}); }));
+};
+// Viewing someone else's ID changes nothing on the account; the last few IDs are kept for quick switching
+const normId = raw => { raw = raw.trim(); const m = raw.match(/\/users\/([^/?#]+)/); return m ? m[1] : raw.replace(/^@/, ''); };
+function recentViews() { try { return JSON.parse(localStorage.getItem('recentViews')) || []; } catch { return []; } }
+function setViewing(id, events = null) {
+  viewing = id === cfg.user ? '' : id;
+  try { viewing ? sessionStorage.setItem('viewing', viewing) : sessionStorage.removeItem('viewing'); } catch {}
+  if (viewing) try { localStorage.setItem('recentViews', JSON.stringify([viewing, ...recentViews().filter(x => x !== viewing)].slice(0, 5))); } catch {}
+  mine = events; mineErr = ''; history = null; historyErr = '';
+  load(false, false);
+}
+async function startViewing(raw) {
+  const id = normId(raw);
+  if (!id) return;
+  if (id === cfg.user) { setViewing(''); $('dlg').close(); return; }
+  $('dlgErr').textContent = '';
+  try { const d = await api('mine?user=' + encodeURIComponent(id)); setViewing(id, d); $('viewId').value = ''; $('dlg').close(); }
+  catch (e) { $('dlgErr').textContent = e.message; }
+}
+$('viewForm').onsubmit = ev => { ev.preventDefault(); busy(ev.target, () => startViewing($('viewId').value)); };
+$('viewBack').onclick = () => setViewing('');
+$('pwForm').onsubmit = ev => {
+  ev.preventDefault();
+  busy(ev.target, async () => {
+    $('pwMsg').className = 'mute';
+    try {
+      await setCfg(await api('password', {current: $('pwCur').value, password: $('pwNew').value}));
+      $('pwCur').value = $('pwNew').value = ''; $('pwMsg').textContent = t('passwordSaved'); render();
+    } catch (e) { $('pwMsg').className = 'err'; $('pwMsg').textContent = e.message; }
+  });
 };
 $('searchForm').onsubmit = ev => {
   ev.preventDefault();
@@ -1023,7 +1085,7 @@ async function loadAdmin() {
 }
 $('invite').onclick = () => tryDo(() => showLink(null, t('inviteNote')));
 $('copy').onclick = () => { $('link').select(); navigator.clipboard?.writeText($('link').value); };
-$('logout').onclick = () => (!cfg.guest || confirm(t('confirmGuestLogout'))) && tryDo(async () => { await api('logout', {}); location.reload(); });
+$('logout').onclick = () => (!cfg.guest || confirm(t('confirmGuestLogout'))) && tryDo(async () => { await api('logout', {}); try { sessionStorage.removeItem('viewing'); } catch {} location.reload(); });
 function openTicket(e) {
   if (cfg.guest) {  // tickets need an account
     $('open').click(); $('dlgErr').textContent = t('ticketNeedAccount'); $('regName').focus(); return;
@@ -1056,7 +1118,7 @@ $('tCur').append(...CURRENCIES.map(c => new Option(c, c)));
 $('tForm').onsubmit = ev => { ev.preventDefault(); saveTicket(false); };
 $('tDel').onclick = () => saveTicket(true);
 $('tCancel').onclick = () => $('tdlg').close();
-$('gUnlink').onclick = () => confirm(t('confirmUnlink')) && tryDo(async () => { await setCfg(await api('google/unlink', {})); render(); });
+$('gUnlink').onclick = () => !cfg.hasPassword ? ($('pwMsg').className = 'err', $('pwMsg').textContent = t('unlinkNeedsPw'), $('pwNew').focus()) : confirm(t('confirmUnlink')) && tryDo(async () => { await setCfg(await api('google/unlink', {})); render(); });
 // Results of a Google sign-in come back in the query string; shown in Settings once the config has loaded
 let notice = '';
 {

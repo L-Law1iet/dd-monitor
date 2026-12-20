@@ -306,10 +306,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/config":
             return self.reply(self.config(user))
         if url.path == "/api/mine":
-            return self.reply(venues.annotate(en.user_events(parse_en_user(user["en_user"]), who, force)))
+            return self.reply(venues.annotate(en.user_events(self.viewed(user, q), who, force)))
         if url.path == "/api/history":
             ids = [a["id"] for a in store.follows(uid)]
-            return self.reply(venues.annotate(en.user_history(parse_en_user(user["en_user"]), who, ids)))
+            return self.reply(venues.annotate(en.user_history(self.viewed(user, q), who, ids)))
         if url.path == "/api/actor":
             actor_id = int(q["id"])
             if all(a["id"] != actor_id for a in store.follows(uid)):
@@ -382,7 +382,7 @@ class Handler(BaseHTTPRequestHandler):
             if target is not None and all(u["id"] != target for u in store.list_users()):
                 raise en.FetchError("no_account", 404)
             return self.reply({"token": store.new_invite(target)})
-        if self.path in ("/api/ticket", "/api/google/unlink") and user["guest"]:
+        if self.path in ("/api/ticket", "/api/google/unlink", "/api/password") and user["guest"]:
             raise en.FetchError("account_required", 403)
         if self.path == "/api/ticket":
             ticket, empty = parse_ticket(body)
@@ -392,6 +392,13 @@ class Handler(BaseHTTPRequestHandler):
             if not store.save_ticket(uid, ticket, MAX_TICKETS):
                 raise en.FetchError("ticket_limit", 400, n=MAX_TICKETS)
             return self.reply({"ticket": ticket})
+        if self.path == "/api/password":
+            password = str(body.get("password", ""))
+            check_password(password)
+            check(login_ip_limit.take(self.client_ip()), "too_many_tries")
+            if not store.set_password(uid, password, str(body.get("current", ""))[:128], self.token()):
+                raise en.FetchError("bad_current_password", 403)
+            return self.reply(self.config(store.session_user(self.token())))
         if self.path == "/api/google/unlink":
             if not store.unlink_google(uid):
                 raise en.FetchError("need_password", 400)
@@ -402,6 +409,11 @@ class Handler(BaseHTTPRequestHandler):
         raise en.FetchError("not_found", 404)
 
     # ---- Google sign-in ----
+
+    @staticmethod
+    def viewed(user, q):
+        """The Eventernote user to show: someone else's ID given as ?user= (read-only viewing), or the account's own."""
+        return parse_en_user(q["user"] if q.get("user") else user["en_user"])
 
     def google_flow(self, fn):
         """Browser navigations, so failures go back to the page as ?google_error=code instead of JSON."""

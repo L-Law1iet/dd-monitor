@@ -127,6 +127,20 @@ def register(uid, name, password):
         return c.execute("UPDATE users SET name=?,pw=?,guest=0 WHERE id=? AND guest=1", (name, pw, uid)).rowcount == 1
 
 
+def set_password(uid, password, current, keep_token):
+    """Set or change an account's password. With a password already set, current must match it.
+    Other sessions are logged out. Returns False if current is wrong."""
+    with db() as c:
+        stored = c.execute("SELECT pw FROM users WHERE id=?", (uid,)).fetchone()["pw"]
+    if stored and not hmac.compare_digest(_hash_pw(current, bytes.fromhex(stored.split(":")[0])), stored):
+        return False
+    pw = _hash_pw(password)
+    with db() as c:
+        c.execute("UPDATE users SET pw=? WHERE id=?", (pw, uid))
+        c.execute("DELETE FROM sessions WHERE user_id=? AND token!=?", (uid, _digest(keep_token)))
+    return True
+
+
 def login(name, password):
     with db() as c:
         row = c.execute("SELECT id,pw FROM users WHERE name=?", (name,)).fetchone()

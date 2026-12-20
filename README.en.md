@@ -15,6 +15,7 @@ A clean way to view [Eventernote](https://www.eventernote.com/). See the events 
 - **Stats**: totals for events, venues and ticket spending, plus rankings of how often you've seen each artist you follow, your top 10 venues, and ticket spending by artist. Filter by year or month.
 - **Ticket records**: once logged in to an account, record the seat type, seat, price and notes for events in My events and Attended. The Stats page shows the ticket total and spending by artist, and you can download everything as CSV.
 - **No sign-up**: enter an Eventernote ID to start. Create an account or sign in with Google later if you want to use it on other devices.
+- **View another ID**: enter a friend's Eventernote ID in "Settings & follows" to see their events and attended history for a while. Your own ID, follows and ticket records stay as they are. Recently viewed IDs are one tap away.
 - **Light and dark themes**: the button at the top right switches between light, dark and matching your system, which is the default.
 - **Three languages**: Traditional Chinese, Japanese and English. It follows your browser's language, and you can switch manually.
 
@@ -78,6 +79,8 @@ This site only receives the Google account's ID and email address, and the email
 | Admin | Created on first start | Can invite people, reset passwords, delete accounts and view request counts |
 
 Guests can't record tickets. Log in with any kind of account to use it.
+
+In "Settings & follows" you can set or change your password (accounts made with Google can add one and then log in with their username and password), switch to another Google account, or unlink Google. An account without a password must set one before unlinking. Changing the password logs out your other devices.
 
 ## Rate limit settings
 
