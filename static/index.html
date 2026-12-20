@@ -57,11 +57,31 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .date b{display:block;font-size:17px;line-height:1.25;font-variant-numeric:tabular-nums}
 .date.soon b{color:var(--acc)}
 .evs{display:grid;gap:8px;min-width:0}
-.ev{display:flex;gap:11px;background:var(--card);border-radius:14px;padding:12px}.ev:hover{background:var(--card-h)}
-.ev img{width:52px;height:52px;object-fit:cover;border-radius:5px;flex:none}
-.ev>div{min-width:0;overflow-wrap:anywhere}.ev .t{font-weight:600}
-.tag{display:inline-block;background:var(--soft);color:var(--acc);border-radius:5px;padding:0 7px;font-size:12.5px;margin:4px 5px 0 0}
-.tag.warn{background:none;color:var(--warn);border:1px solid}
+/* Event card: thumbnail | details | ticket, like a track list row */
+.ev{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--card);border-radius:14px;padding:12px}.ev:hover{background:var(--card-h)}
+.ev>.info{min-width:0;overflow-wrap:anywhere;align-self:start}.ev .t{font-weight:600}
+.ev>.side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:240px;text-align:right}
+.ev>.side .ticket{justify-content:flex-end;margin:0}.ev>.side .tbtn{margin:0}
+@media(max-width:600px){.ev{grid-template-columns:52px minmax(0,1fr);align-items:start}
+  .ev>.side{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center;max-width:none;text-align:left}.ev>.side .ticket{justify-content:flex-start;width:100%}}
+.thumb{width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;align-self:start;box-shadow:0 1px 3px rgb(0 0 0/.12);background:var(--chip)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.noimg{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#fff}.noimg .ic{opacity:.9;filter:drop-shadow(0 1px 2px rgb(0 0 0/.2))}
+.tag{display:inline-flex;align-items:center;background:var(--chip);color:var(--ink);border-radius:999px;padding:0 9px;font-size:12.5px;line-height:21px;margin:5px 5px 0 0}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.warn{background:var(--amb-bg);color:var(--amb)}
+/* Up next: the nearest event, with its cover blurred into a glow behind it */
+.hero{position:relative;overflow:hidden;isolation:isolate;display:flex;gap:20px;align-items:center;background:var(--card);border-radius:22px;padding:20px;margin:4px 0 18px;box-shadow:var(--shadow)}
+.hero .glow{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;transform:scale(1.5);filter:blur(48px);opacity:.2;pointer-events:none;user-select:none}
+:root[data-theme=dark] .hero .glow{opacity:.3}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,color-mix(in srgb,var(--card) 70%,transparent),color-mix(in srgb,var(--card) 25%,transparent))}
+.hero .cover{flex:none;width:132px;aspect-ratio:1;border-radius:12px;overflow:hidden;box-shadow:0 10px 25px -5px rgb(0 0 0/.25),0 8px 10px -6px rgb(0 0 0/.2)}
+.hero .cover img{display:block;width:100%;height:100%;object-fit:cover}
+.hero .body{min-width:0;overflow-wrap:anywhere}
+.hero .eyebrow{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.hero .count{display:inline-flex;align-items:center;background:var(--accbg);color:#fff;border-radius:999px;padding:1px 10px;font-size:12.5px;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.hero h3{font-size:21px;line-height:1.3;margin:6px 0 4px;font-weight:800;letter-spacing:-.01em}.hero h3 a{color:inherit}
+.hero .meta{font-size:13.5px}
+@media(max-width:520px){.hero{flex-direction:column;align-items:flex-start;gap:14px;padding:16px}.hero .cover{width:96px}.hero h3{font-size:18px}}
 .langbox{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}.langbox select{color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
 .stat{background:var(--card);border-radius:16px;padding:12px 14px;min-width:0}
@@ -134,6 +154,7 @@ dialog section{margin-top:18px}dialog form{display:flex;gap:8px;margin:6px 0}dia
   <section id="page-mine" role="tabpanel" aria-labelledby="tab-mine">
     <div class="head"><h2 data-t="myEvents"></h2><span class="mute" id="mineInfo"></span></div>
     <div class="bar"><select id="minePeriod" data-t-aria="year"></select><select id="minePeriodM" data-t-aria="month" hidden></select></div>
+    <div id="hero" hidden></div>
     <div id="mine"></div>
   </section>
   <section id="page-feed" role="tabpanel" aria-labelledby="tab-feed">
@@ -365,15 +386,48 @@ function ticketBits(e) {
   return [parts.length ? el('div', {className: 'ticket'}, ...parts) : null,
     el('button', {className: 'tbtn', onclick: () => openTicket(e)}, icon(tk ? 'pencil' : 'plus', 13), tk ? t('editTicket') : t('addTicket'))];
 }
+// Some venue names on Eventernote start with sort marks such as "!_"
+const venue = p => (p || '').replace(/^[!_\s]+/, '');
+// A soft two-colour gradient with a disc, for events without a picture or when it fails to load
+const NOIMG = [['#c4b5fd', '#f0abfc'], ['#a5b4fc', '#67e8f9'], ['#f9a8d4', '#fdba74'], ['#86efac', '#67e8f9'], ['#fcd34d', '#f9a8d4']];
+function noImage(e, size) {
+  const [a, b] = NOIMG[e.id % NOIMG.length];
+  return el('div', {className: 'noimg', style: `background:linear-gradient(135deg,${a},${b})`}, icon('disc', size));
+}
+function picture(e, size, lazy = true) {
+  if (!e.image) return noImage(e, size);
+  const img = el('img', {src: e.image, alt: '', loading: lazy ? 'lazy' : 'eager', referrerPolicy: 'no-referrer'});
+  img.onerror = () => img.replaceWith(noImage(e, size));
+  return img;
+}
+function eventMeta(e) {
+  const time = [e.open && t('open', {t: e.open}), e.start && t('startAt', {t: e.start})].filter(Boolean).join('・'), place = venue(e.place);
+  return el('div', {className: 'mute meta'}, ...(time || place ? [time && el('span', {}, icon('clock', 14), time), place && el('span', {}, icon('pin', 14), place)]
+    : [el('span', {textContent: t('noDetails')})]));
+}
 function card(e, tags, withTicket) {
-  const time = [e.open && t('open', {t: e.open}), e.start && t('startAt', {t: e.start})].filter(Boolean).join('・');
   return el('article', {className: 'ev'},
-    e.image && el('img', {src: e.image, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer'}),
-    el('div', {},
+    el('div', {className: 'thumb'}, picture(e, 24)),
+    el('div', {className: 'info'},
       el('a', {className: 't', href: `${SITE}/events/${e.id}`, target: '_blank', rel: 'noopener', textContent: e.title}),
-      el('div', {className: 'mute meta'}, ...(time || e.place ? [time && el('span', {}, icon('clock', 14), time), e.place && el('span', {}, icon('pin', 14), e.place)]
-        : [el('span', {textContent: t('noDetails')})])),
-      ...tags, ...(withTicket ? ticketBits(e) : [])));
+      eventMeta(e), ...tags),
+    withTicket ? el('div', {className: 'side'}, ...ticketBits(e)) : null);
+}
+// The nearest upcoming event of mine, shown large above the list
+function renderHero(events, tagsOf) {
+  const box = $('hero'), e = events.find(x => daysTo(x.date) >= 0);
+  box.hidden = !e;
+  if (!e) return box.replaceChildren();
+  const n = daysTo(e.date);
+  box.className = 'hero';
+  box.replaceChildren(
+    e.image ? el('img', {className: 'glow', src: e.image, alt: '', referrerPolicy: 'no-referrer', onerror() { this.remove(); }}) : null,
+    el('div', {className: 'cover'}, picture(e, 44, false)),
+    el('div', {className: 'body'},
+      el('div', {className: 'eyebrow'}, t('nextUp'), el('span', {className: 'count', textContent: rel(n)})),
+      el('h3', {}, el('a', {href: `${SITE}/events/${e.id}`, target: '_blank', rel: 'noopener', textContent: e.title})),
+      el('div', {className: 'mute meta'}, el('span', {}, icon('calendar', 14), fmt(e.date, {year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'}))),
+      eventMeta(e), ...tagsOf(e)));
 }
 function timeline(box, events, tagsOf, withTicket = false) {
   const out = [];
@@ -441,6 +495,7 @@ function render() {
     : cfg.google ? t('googleNotLinked') : t('googleOff');
   $('gLink').hidden = !cfg.google || cfg.googleLinked; $('gUnlink').hidden = !cfg.googleLinked || !cfg.hasPassword;
   $('tCount').textContent = t('ticketCount', {n: Object.keys(tickets).length});
+  const artistTags = e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: a.name}));
   // My events
   const mp = periodMenu($('minePeriod'), mine?.events.map(e => e.date) || []);
   const mineShown = (mine?.events || []).filter(e => inPeriod(mp, e.date));
@@ -451,7 +506,8 @@ function render() {
   else if (!mine) note($('mine'), t('loading'));
   else if (!mine.events.length) note($('mine'), t('noMyEvents'));
   else if (!mineShown.length) note($('mine'), t('noMatch'));
-  else timeline($('mine'), mineShown, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: a.name})), true);
+  else timeline($('mine'), mineShown, artistTags, true);
+  if (mine && !mineErr) renderHero(mine.events, artistTags); else $('hero').hidden = true;
 
   // Followed artists: merge duplicate events
   const merged = new Map();
@@ -480,7 +536,7 @@ function render() {
   else if (!shown.length) note($('feed'), loading ? t('loading') : t('noMatch'));
   else timeline($('feed'), shown, e => [
     ...e.by.map(id => el('span', {className: 'tag', textContent: names.get(id)})),
-    joined.has(e.id) ? el('span', {className: 'tag'}, icon('check', 13), t('joined'))
+    joined.has(e.id) ? el('span', {className: 'tag ok'}, icon('check', 13), t('joined'))
       : busy.has(e.date) ? el('span', {className: 'tag warn'}, icon('alert', 13), t('conflict')) : null]);
 
   $('refresh').classList.toggle('spin', !!loading || (cfg.user && !mine && !mineErr));
@@ -590,8 +646,8 @@ function renderStats() {
 
   // Venues, top 10
   const places = new Map();
-  for (const e of events) if (e.place) {
-    const v = places.get(e.place) || places.set(e.place, {count: 0, last: ''}).get(e.place);
+  for (const e of events) if (venue(e.place)) {
+    const p = venue(e.place), v = places.get(p) || places.set(p, {count: 0, last: ''}).get(p);
     v.count++; if (e.date > v.last) v.last = e.date;
   }
   const venues = [...places].sort((a, b) => b[1].count - a[1].count || b[1].last.localeCompare(a[1].last));
@@ -749,7 +805,7 @@ function openTicket(e) {
   const when = [fmt(e.date, {year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short'}),
     e.open && t('open', {t: e.open}), e.start && t('startAt', {t: e.start})].filter(Boolean).join('・');
   $('tEvent').replaceChildren(el('b', {textContent: e.title}), el('span', {}, icon('calendar', 14), when),
-    el('span', {}, icon('pin', 14), e.place || t('venueUnknown')));
+    el('span', {}, icon('pin', 14), venue(e.place) || t('venueUnknown')));
   $('tType').value = tk.seat_type || ''; $('tSeat').value = tk.seat || ''; $('tPrice').value = tk.price ?? ''; $('tMemo').value = tk.memo || '';
   let last = 'JPY'; try { last = localStorage.getItem('currency') || 'JPY'; } catch {}
   $('tCur').value = tk.currency || (CURRENCIES.includes(last) ? last : 'JPY');

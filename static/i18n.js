@@ -59,6 +59,7 @@ const TEXT = {
   open: ['開場 {t}', '開場 {t}', 'Doors {t}'],
   startAt: ['開演 {t}', '開演 {t}', 'Starts {t}'],
   noDetails: ['時間與會場未公布', '時間・会場は未発表', 'Time and venue not announced'],
+  nextUp: ['下一場活動', '次のイベント', 'Up next'],
   joined: ['已登記參加', '参加登録済み', 'Attending'],
   conflict: ['當天已有其他活動', '同じ日に別の予定あり', 'You have another event that day'],
 
