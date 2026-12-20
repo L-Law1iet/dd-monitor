@@ -828,7 +828,7 @@ function renderChips(list, failed) {
     textContent: showAll.chips ? t('showLess') : t('showAllN', {n: list.length - shown.length}),
     onclick: () => { showAll.chips = !showAll.chips; render(); }});
   if (toggle) toggle.setAttribute('aria-expanded', showAll.chips);
-  $('chips').replaceChildren(...shown.map(chip), toggle,
+  $('chips').replaceChildren(...shown.map(chip), ...(toggle ? [toggle] : []),
     ...failed.map(a => el('button', {className: 'chip', textContent: `${a.name} ${t('loadFailed')}`, title: errors[a.id], disabled: true})));
 }
 // Searchable artist menu next to the region menu
