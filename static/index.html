@@ -172,7 +172,7 @@ button.t,.hero h3 button{all:unset;cursor:pointer;font-weight:inherit;overflow-w
 button.t:focus-visible,.hero h3 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
 html.locked{overflow:hidden}
 /* Event drawer: a centred card on wide screens, a sheet from the bottom on phones */
-dialog.drawer{width:min(512px,92vw);padding:0;border-radius:20px;overflow:hidden;flex-direction:column;max-height:min(88vh,860px)}
+dialog.drawer{width:min(512px,92vw);padding:0;border-radius:20px;overflow:hidden;flex-direction:column;max-height:min(88vh,860px);max-height:min(88dvh,860px)}
 dialog.drawer[open]{display:flex}
 .drawer .grab{display:none}
 .drawer .xclose{position:absolute;top:12px;right:12px;z-index:2;background:var(--field)}
@@ -208,7 +208,7 @@ dialog.drawer[open]{display:flex}
 @keyframes pop{from{transform:scale(.96);opacity:0}}
 dialog.drawer[open]{animation:pop .18s ease-out}
 @media(max-width:767px){
-  dialog.drawer{width:100%;max-width:100%;margin:auto 0 0;border-radius:24px 24px 0 0;max-height:90vh}
+  dialog.drawer{width:100%;max-width:100%;margin:auto 0 0;border-radius:24px 24px 0 0;max-height:90vh;max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top) - 16px))}
   dialog.drawer[open]{animation:sheet .25s ease-out}
   .drawer .grab{display:block;width:40px;height:5px;border-radius:3px;background:var(--axis);margin:8px auto 0;flex:none}
   .ebody{padding:14px 16px 4px}
@@ -221,7 +221,7 @@ dialog.drawer[open]{animation:pop .18s ease-out}
 .chip{border-radius:20px;padding:2px 11px;font-size:13.5px}.chip[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
 dialog{width:min(520px,92vw);border:0;border-radius:18px;background:var(--raise);color:var(--ink);padding:20px;box-shadow:var(--shadow-lg)}
 dialog::backdrop{background:var(--scrim)}
-dialog{max-height:min(88vh,880px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--axis) transparent}
+dialog{max-height:min(88vh,880px);max-height:min(88dvh,880px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--axis) transparent}
 dialog form{display:flex;gap:8px;margin:6px 0}dialog form input{flex:1;min-width:0}
 /* Settings: one rounded group per section, like a system settings sheet */
 dialog section{margin-top:12px;background:var(--card);border-radius:14px;padding:12px 14px}
@@ -234,7 +234,11 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
 .list{max-height:230px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--axis) transparent}.list .row:last-child{border-bottom:0}
 .list .row button{padding:4px 10px;font-size:13.5px;border-radius:999px}
 /* Phones: dialogs rise from the bottom as a sheet */
-@media(max-width:520px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh}}
+/* Sheets are sized by the visible height (dvh): with vh, phones count the space under the address bar
+   and push the top of a tall sheet, Close button included, off the screen. */
+dialog .dhead{position:sticky;top:-20px;z-index:5;margin:-20px -20px 0;padding:20px 20px 6px;background:var(--raise)}
+@media(max-width:520px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;max-height:min(92dvh,calc(100dvh - env(safe-area-inset-top) - 16px))}
+  dialog .dhead{top:-18px;margin:-18px -16px 0;padding:18px 16px 6px}}
 /* Year and month dropdowns; the real <select> stays hidden and holds the value */
 .dd-native{display:none}
 .dd{position:relative;display:inline-block}
@@ -376,7 +380,7 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
   <footer class="mute" id="foot"></footer>
 </div>
 <dialog id="dlg" aria-labelledby="dlgT">
-  <div class="row" style="border:0"><h2 id="dlgT" style="flex:1" tabindex="-1" autofocus data-t="settings"></h2><button id="close" class="icon" data-icon="x" data-icon-size="20" data-t-aria="close" data-t-title="close"></button></div>
+  <div class="row dhead" style="border:0"><h2 id="dlgT" style="flex:1" tabindex="-1" autofocus data-t="settings"></h2><button id="close" class="icon" data-icon="x" data-icon-size="20" data-t-aria="close" data-t-title="close"></button></div>
   <section class="mobile-only" id="display">
     <div class="sh" data-t="display" data-icon="monitor"></div>
     <div class="row"><span data-t="language"></span><select id="lang2" data-t-aria="language"></select></div>
