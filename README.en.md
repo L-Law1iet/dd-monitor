@@ -10,12 +10,12 @@ A clean way to view [Eventernote](https://www.eventernote.com/). See the events 
 - **My events**: upcoming events you registered for on Eventernote, with a countdown, door and start times, and the venue. Filter by year or month. The next one is shown as a large card at the top.
 - **Events by artists you follow**: one timeline for everyone you follow. Filter by artist, year, month, region or keyword. Events you're attending and same-day clashes are marked.
 - **Region filter**: events are sorted by venue into Kanto, Kansai, Tokai, Kyushu & Okinawa, elsewhere in Japan, Taiwan, overseas, online and other. The server slowly looks up venue addresses on Eventernote in the background (at least 1 second apart, with a daily cap, and paused while anyone is waiting for data). Until a venue's address is known, its region is guessed from the venue and event names.
-- **Favorites sync**: artists you add to or remove from your Eventernote favorites update automatically. You can also search for other artists and follow them here.
+- **Favorites sync**: your follow list mirrors your Eventernote favorites. Add or remove artists on Eventernote and the change shows up here automatically.
 - **Attended events**: the events you've attended, with a bar chart of events per month (per year when showing all time); click a bar to filter. It shows this year by default, and you can switch to all time, a year, or a month.
 - **Stats**: totals for events, venues and ticket spending, plus rankings of how often you've seen each artist you follow, your top 10 venues, and ticket spending by artist. Filter by year or month.
 - **Ticket records**: once logged in to an account, record the seat type, seat, price and notes for events in My events and Attended. The Stats page shows the ticket total and spending by artist, and you can download everything as CSV.
 - **No sign-up**: enter an Eventernote ID to start. Create an account or sign in with Google later if you want to use it on other devices.
-- **View another ID**: enter a friend's Eventernote ID in "Settings & follows" to see their events and attended history for a while. Your own ID, follows and ticket records stay as they are. Recently viewed IDs are one tap away.
+- **View another ID**: enter a friend's Eventernote ID in "Settings" to see their events, their favorite artists' events and their attended history for a while. Your own ID, follows and ticket records stay as they are. Recently viewed IDs are one tap away.
 - **Light and dark themes**: the button at the top right switches between light, dark and matching your system, which is the default.
 - **Three languages**: Traditional Chinese, Japanese and English. It follows your browser's language, and you can switch manually.
 
@@ -62,7 +62,7 @@ This site only receives the Google account's ID and email address, and the email
 | Update to the latest version | `git pull && docker compose pull && docker compose up -d` |
 | Run your own modified code | `docker compose up -d --build` |
 | View logs | `docker compose logs -f` |
-| Invite a friend | Log in as admin → "Settings & follows" → "Create invite link" |
+| Invite a friend | Log in as admin → "Settings" → "Create invite link" |
 | A user forgot their password | Click "Reset password" in the same place and send them the link |
 | The admin password is lost | `docker compose exec dd-monitor python server.py link admin` |
 | Back up | Copy `data/dd.sqlite3`, which holds accounts, lists and ticket records. `data/cache/` doesn't need backing up |
@@ -74,13 +74,13 @@ This site only receives the Google account's ID and email address, and the email
 |---|---|---|
 | Guest | Enter an Eventernote ID | Works only on that device. Deleted after a long time without a visit |
 | Self-registered | A guest clicks "Create account" | Keeps the existing list and can log in on several devices |
-| Google | Click "Sign in with Google" | Counts toward the self-registered limit. A guest who signs in with Google keeps their list; existing accounts can link Google in "Settings & follows" |
+| Google | Click "Sign in with Google" | Counts toward the self-registered limit. A guest who signs in with Google keeps their list; existing accounts can link Google in "Settings" |
 | Invited | The admin's invite link | Has a request allowance separate from guests and self-registered accounts, so it isn't affected when strangers use theirs up |
 | Admin | Created on first start | Can invite people, reset passwords, delete accounts and view request counts |
 
 Guests can't record tickets. Log in with any kind of account to use it.
 
-In "Settings & follows" you can set or change your password (accounts made with Google can add one and then log in with their username and password), switch to another Google account, or unlink Google. An account without a password must set one before unlinking. Changing the password logs out your other devices.
+In "Settings" you can set or change your password (accounts made with Google can add one and then log in with their username and password), switch to another Google account, or unlink Google. An account without a password must set one before unlinking. Changing the password logs out your other devices.
 
 ## Rate limit settings
 

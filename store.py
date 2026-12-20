@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS users(
 CREATE TABLE IF NOT EXISTS follows(
   user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
   actor_id INTEGER NOT NULL, name TEXT NOT NULL,
-  -- manual: followed here; en: from Eventernote favorites; hidden: a favorite unfollowed here
+  -- always 'en' now (a copy of Eventernote favorites); 'manual' and 'hidden' came from older versions
   state TEXT NOT NULL DEFAULT 'manual', PRIMARY KEY(user_id, actor_id));
 CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, expires REAL NOT NULL);
@@ -243,43 +243,19 @@ def follows(uid):
             "SELECT actor_id,name,state FROM follows WHERE user_id=? AND state!='hidden' ORDER BY rowid", (uid,))]
 
 
-def follow(uid, actor, limit):
-    """Follow manually; a previously unfollowed favorite goes back to en. Returns False if over the limit."""
-    with db() as c:
-        c.execute("BEGIN IMMEDIATE")
-        if c.execute("UPDATE follows SET state='en' WHERE user_id=? AND actor_id=? AND state='hidden'",
-                     (uid, actor["id"])).rowcount:
-            return True
-        n = c.execute("SELECT count(*) FROM follows WHERE user_id=? AND state!='hidden'", (uid,)).fetchone()[0]
-        if n >= limit:
-            return c.execute("SELECT 1 FROM follows WHERE user_id=? AND actor_id=?", (uid, actor["id"])).fetchone() is not None
-        c.execute("INSERT OR IGNORE INTO follows(user_id,actor_id,name) VALUES(?,?,?)", (uid, actor["id"], actor["name"]))
-        return True
-
-
-def remove_follow(uid, actor_id):
-    """Hide a favorite so the next sync does not add it back."""
-    with db() as c:
-        c.execute("UPDATE follows SET state='hidden' WHERE user_id=? AND actor_id=? AND state='en'", (uid, actor_id))
-        c.execute("DELETE FROM follows WHERE user_id=? AND actor_id=? AND state='manual'", (uid, actor_id))
-
-
 def sync_favorites(uid, favorites, limit):
-    """Bring the follow list in line with Eventernote favorites, leaving manual follows alone. Returns how many were skipped because of the limit."""
-    fav = {a["id"]: a for a in favorites}
+    """Make the follow list match Eventernote favorites, in their order: follows are managed on Eventernote only.
+    Rows from older versions (followed or hidden here) are replaced too. Returns how many were cut by the limit."""
+    keep = list({a["id"]: a for a in favorites}.values())[:limit]
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
-        rows = {r["actor_id"]: r["state"] for r in c.execute("SELECT actor_id,state FROM follows WHERE user_id=?", (uid,))}
-        gone = [a for a, s in rows.items() if s != "manual" and a not in fav]
-        c.executemany("DELETE FROM follows WHERE user_id=? AND actor_id=?", [(uid, a) for a in gone])
-        # Names may have changed on Eventernote; update them too
-        c.executemany("UPDATE follows SET name=?, state=CASE state WHEN 'hidden' THEN 'hidden' ELSE 'en' END "
-                      "WHERE user_id=? AND actor_id=?", [(fav[a]["name"], uid, a) for a in rows if a in fav])
-        new = [a for a in favorites if a["id"] not in rows]
-        room = max(0, limit - sum(1 for a, s in rows.items() if s != "hidden" and a not in gone))
-        c.executemany("INSERT INTO follows(user_id,actor_id,name,state) VALUES(?,?,?,'en')",
-                      [(uid, a["id"], a["name"]) for a in new[:room]])
-        return len(new[room:])
+        have = [(r["actor_id"], r["name"], r["state"]) for r in
+                c.execute("SELECT actor_id,name,state FROM follows WHERE user_id=? ORDER BY rowid", (uid,))]
+        if have != [(a["id"], a["name"], "en") for a in keep]:
+            c.execute("DELETE FROM follows WHERE user_id=?", (uid,))
+            c.executemany("INSERT INTO follows(user_id,actor_id,name,state) VALUES(?,?,?,'en')",
+                          [(uid, a["id"], a["name"]) for a in keep])
+    return max(0, len(favorites) - len(keep))
 
 
 def set_en_user(uid, en_user):

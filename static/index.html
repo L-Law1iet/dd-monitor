@@ -146,7 +146,7 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chips.recent{margin:8px 0 0}.chips.recent:empty{display:none}
+.chips.recent{margin:8px 0 0}#gState{overflow-wrap:anywhere}.chips.recent:empty{display:none}
 .viewbar{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 8px 8px 14px;border-radius:14px;background:var(--soft);color:var(--acc);font-weight:600}
 .viewbar #viewText{flex:1;min-width:0;overflow-wrap:anywhere}.viewbar a{color:inherit}.viewbar button{flex:none}
 .chip{border-radius:20px;padding:2px 11px;font-size:13.5px}.chip[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
@@ -332,7 +332,8 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
     </form>
     <p class="mute" id="pwMsg" role="status"></p>
     <div class="sh sep" data-t="googleAccount" data-icon="key"></div>
-    <div class="row" style="border:0;flex-wrap:wrap"><span class="mute" id="gState"></span><a class="btn gsi" id="gLink" href="/auth/google?mode=link" data-t="googleLink" data-icon="google"></a><a class="btn gsi" id="gRelink" href="/auth/google?mode=link" data-t="googleRelink" data-icon="google"></a><button id="gUnlink" data-t="googleUnlink" data-icon="unlink"></button></div>
+    <div class="mute" id="gState"></div>
+    <div class="bar gbtns"><a class="btn gsi" id="gLink" href="/auth/google?mode=link" data-t="googleLink" data-icon="google"></a><a class="btn gsi" id="gRelink" href="/auth/google?mode=link" data-t="googleRelink" data-icon="google"></a><button id="gUnlink" data-t="googleUnlink" data-icon="unlink"></button></div>
     <div class="sh sep" data-t="ticketRecords" data-icon="ticket"></div>
     <div class="row" style="border:0"><span class="mute" id="tCount"></span><a class="btn" href="/api/tickets.csv" download data-t="downloadCsv" data-icon="download"></a></div>
   </section>
@@ -345,12 +346,6 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
     <div class="mute" data-t="viewNote"></div>
     <div class="chips recent" id="recentViews"></div>
   </section>
-  <section>
-    <label class="sh" for="q" data-t="addFollow" data-icon="plus"></label>
-    <form id="searchForm"><input id="q" required autocomplete="off" data-t-ph="searchHint"><button data-t="search" data-icon="search"></button></form>
-    <div class="list" id="results"></div>
-  </section>
-  <section><div class="sh" data-t="following" data-icon="mic"></div><div class="mute" data-t="syncNote"></div><div class="list" id="following"></div></section>
   <section id="admin" hidden>
     <div class="row" style="border:0"><span class="sh" data-t="accounts" data-icon="user"></span><button id="invite" data-t="invite" data-icon="link"></button></div>
     <div id="linkBox" hidden><div class="mute" id="linkNote"></div><div class="bar"><input id="link" readonly data-t-aria="link"><button id="copy" data-t="copy" data-icon="copy"></button></div></div>
@@ -492,6 +487,9 @@ const showAll = {artist: false, spend: false};
 let viewing = '';
 try { viewing = sessionStorage.getItem('viewing') || ''; } catch {}
 const enId = () => viewing || cfg.user;
+// Artists shown on Following and in stats: the account's follows, or the viewed ID's Eventernote favorites
+let viewActors = null, viewActorsErr = '';
+const actors = () => viewing ? viewActors || [] : cfg.actors;
 const viewQuery = (sep = '?') => viewing ? sep + 'user=' + encodeURIComponent(viewing) : '';
 let cfg = {user: '', actors: [], today: ''}, tickets = {}, editing = null, history = null, historyErr = '', mine = null, mineErr = '', feeds = {}, errors = {}, only = null, run = 0;
 
@@ -660,7 +658,7 @@ function periodMenu(ys, dates) {
 }
 
 function render() {
-  const names = new Map(cfg.actors.map(a => [a.id, a.name]));
+  const names = new Map(actors().map(a => [a.id, a.name]));
   $('guestBar').hidden = $('reg').hidden = !cfg.guest;
   $('who').textContent = cfg.guest ? t('guest') : t('loggedInAs', cfg);
   $('acct').hidden = cfg.guest; $('regGoogle').hidden = !cfg.google;
@@ -697,7 +695,8 @@ function render() {
 
   // Followed artists: merge duplicate events
   const merged = new Map();
-  for (const a of cfg.actors) for (const e of feeds[a.id]?.events || []) {
+  const acts = actors();
+  for (const a of acts) for (const e of feeds[a.id]?.events || []) {
     if (!merged.has(e.id)) merged.set(e.id, {...e, by: []});
     merged.get(e.id).by.push(a.id);
   }
@@ -716,18 +715,20 @@ function render() {
   $('feedRegion').value = region;
   const shown = base.filter(inRegion)
     .sort((a, b) => (a.date + (a.start || a.open || '99')).localeCompare(b.date + (b.start || b.open || '99')));
-  $('chips').replaceChildren(...cfg.actors.map(a => {
+  $('chips').replaceChildren(...acts.map(a => {
     const c = inRange.filter(e => e.by.includes(a.id) && inRegion(e)).length;
     const b = el('button', {className: 'chip', textContent: `${a.name} ${errors[a.id] ? t('loadFailed') : feeds[a.id] ? c : '…'}`, title: errors[a.id] || ''});
     b.setAttribute('aria-pressed', only === a.id);
     b.onclick = () => { only = only === a.id ? null : a.id; render(); };
     return b;
   }));
-  const loading = cfg.actors.filter(a => !feeds[a.id] && !errors[a.id]).length;
-  $('feedInfo').textContent = cfg.actors.length ? t('eventCount', {n: shown.length}) : '';
-  $('feedN').hidden = !cfg.actors.length || !!loading; $('feedN').textContent = all.length;
+  const waitActors = viewing && !viewActors;  // the viewed ID's favorites are still loading
+  const loading = acts.filter(a => !feeds[a.id] && !errors[a.id]).length + (waitActors && !viewActorsErr ? 1 : 0);
+  $('feedInfo').textContent = acts.length ? t('eventCount', {n: shown.length}) : '';
+  $('feedN').hidden = !acts.length || !!loading; $('feedN').textContent = all.length;
   const joined = new Set(mine?.events.map(e => e.id)), busy = new Set(mine?.events.map(e => e.date));
-  if (!cfg.actors.length) note($('feed'), t('noFollows'));
+  if (waitActors) note($('feed'), viewActorsErr || t('loading'), viewActorsErr ? 'err' : 'mute');
+  else if (!acts.length) note($('feed'), t(viewing ? 'viewNoFollows' : 'noFollows'));
   else if (!shown.length && loading) note($('feed'), t('loading'));
   else if (!shown.length) {
     const filtered = kw || only != null || region !== 'all' || fp !== 'all';
@@ -740,13 +741,10 @@ function render() {
       : busy.has(e.date) ? el('span', {className: 'tag warn'}, icon('alert', 13), t('conflict')) : null]);
 
   $('refresh').classList.toggle('spin', !!loading || (enId() && !mine && !mineErr));
-  const loaded = [mine, ...cfg.actors.map(a => feeds[a.id])].filter(Boolean);
+  const loaded = [mine, ...acts.map(a => feeds[a.id])].filter(Boolean);
   $('status').textContent = loading ? t('loadingLeft', {n: loading}) : loaded.length
     ? t('dataTime', {time: new Date(Math.min(...loaded.map(x => x.fetchedAt)) * 1000).toLocaleString(LOCALE, {dateStyle: 'short', timeStyle: 'short'})}) + (loaded.some(x => x.stale) ? t('stale') : '') : '';
 
-  $('following').replaceChildren(...cfg.actors.map(a => el('div', {className: 'row'},
-    el('span', {}, a.name + ' ', a.source === 'en' && el('span', {className: 'mute', textContent: '★', title: t('fromEventernote')})),
-    el('button', {textContent: t('unfollow'), onclick: () => act(async () => { await setCfg(await api('unfollow', {id: a.id})); if (only === a.id) only = null; })}))));
   renderHistory();
 }
 function renderHistory() { renderAttended(); renderStats(); }
@@ -768,7 +766,7 @@ function renderAttended() {
   const hp = periodMenu(sel, history.events.map(e => e.date));
   const events = history.events.filter(e => inPeriod(hp, e.date));
   $('historyInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '');
-  const names = new Map(cfg.actors.map(a => [a.id, a.name]));
+  const names = new Map(actors().map(a => [a.id, a.name]));
   periodChart(hp);
   if (events.length) timeline($('historyEvents'), events, e => e.actors.filter(a => names.has(a.id)).map(a => el('span', {className: 'tag', textContent: names.get(a.id)})), true);
   else note($('historyEvents'), t('historyEmpty'));
@@ -893,7 +891,7 @@ function renderStats() {
   const sp = periodMenu(sel, history.events.map(e => e.date));
   const events = history.events.filter(e => inPeriod(sp, e.date));
   $('statsInfo').textContent = t('historyTotal', {n: events.length}) + (history.truncated ? t('historyTruncated', {n: history.events.length}) : '');
-  const names = new Map(cfg.actors.map(a => [a.id, a.name])), day = d => fmt(d, {year: 'numeric', month: 'numeric', day: 'numeric'});
+  const names = new Map(actors().map(a => [a.id, a.name])), day = d => fmt(d, {year: 'numeric', month: 'numeric', day: 'numeric'});
 
   // Times seen per followed artist
   const counts = new Map();
@@ -940,7 +938,7 @@ function renderStats() {
     !cfg.guest && tile('ticket', t('statSpend'), spent ? spentLines : '—', spent ? '' : t('statSpendNone'), false, true)].filter(Boolean));
 
   $('artistN').textContent = artists.length ? t('artistCount', {n: artists.length}) : '';
-  if (!artists.length) { $('artistMore').hidden = true; note($('artistList'), cfg.actors.length ? t('historyNone') : t('noFollows')); }
+  if (!artists.length) { $('artistMore').hidden = true; note($('artistList'), actors().length ? t('historyNone') : t(viewing ? 'viewNoFollows' : 'noFollows')); }
   else rankList($('artistList'), artists.map(c => {
     const name = names.get(c.id), label = t('historyTimes', {n: c.count}), last = t('historyLast', {date: day(c.last)});
     return {name, sub: last, value: c.count, count: c.count, unit: label.replace(String(c.count), '').trim(), label, title: `${name}：${label}・${last}`};
@@ -975,12 +973,19 @@ async function load(force = false, sync = true) {
     try { const c = await patient('sync', () => me === run, {force}); if (me !== run) return; await setCfg(c); render(); } catch {}
   }
   if (!cfg.guest) api('tickets').then(d => { if (me !== run) return; tickets = Object.fromEntries(d.tickets.map(x => [x.id, x])); render(); renderHistory(); }).catch(() => {});
+  if (viewing && !viewActors) {
+    viewActorsErr = '';
+    try { const d = await patient('favorites' + viewQuery(), () => me === run); if (me === run) viewActors = d.actors; }
+    catch (e) { if (me === run) viewActorsErr = e.message; }
+    if (me !== run) return;
+    render();
+  }
   const jobs = [];
   if (enId() && !mine) jobs.push(async () => {
     try { const d = await patient('mine?' + f + viewQuery('&'), () => me === run); if (me === run) mine = d; } catch (e) { if (me === run) mineErr = e.message; }
   });
-  for (const a of cfg.actors) if (!feeds[a.id]) jobs.push(async () => {
-    try { const d = await patient(`actor?id=${a.id}&${f}`, () => me === run); if (me === run) feeds[a.id] = d; } catch (e) { if (me === run) errors[a.id] = e.message; }
+  for (const a of actors()) if (!feeds[a.id]) jobs.push(async () => {
+    try { const d = await patient(`actor?id=${a.id}&${f}` + viewQuery('&'), () => me === run); if (me === run) feeds[a.id] = d; } catch (e) { if (me === run) errors[a.id] = e.message; }
   });
   const worker = async () => { while (jobs.length && me === run) { await jobs.shift()(); if (me === run) render(); } };
   await Promise.all([worker(), worker(), worker()]);
@@ -1027,6 +1032,7 @@ function setViewing(id, events = null) {
   try { viewing ? sessionStorage.setItem('viewing', viewing) : sessionStorage.removeItem('viewing'); } catch {}
   if (viewing) try { localStorage.setItem('recentViews', JSON.stringify([viewing, ...recentViews().filter(x => x !== viewing)].slice(0, 5))); } catch {}
   mine = events; mineErr = ''; history = null; historyErr = '';
+  viewActors = null; viewActorsErr = ''; only = null;
   load(false, false);
 }
 async function startViewing(raw) {
@@ -1047,22 +1053,6 @@ $('pwForm').onsubmit = ev => {
       await setCfg(await api('password', {current: $('pwCur').value, password: $('pwNew').value}));
       $('pwCur').value = $('pwNew').value = ''; $('pwMsg').textContent = t('passwordSaved'); render();
     } catch (e) { $('pwMsg').className = 'err'; $('pwMsg').textContent = e.message; }
-  });
-};
-$('searchForm').onsubmit = ev => {
-  ev.preventDefault();
-  busy(ev.target, async () => {
-    $('dlgErr').textContent = '';
-    try {
-      const {actors} = await api('search?q=' + encodeURIComponent($('q').value));
-      if (!actors.length) return note($('results'), t('noResults'));
-      $('results').replaceChildren(...actors.map(a => {
-        const has = cfg.actors.some(x => x.id === a.id);
-        const b = el('button', {textContent: has ? t('following') : t('follow'), disabled: has});
-        b.onclick = () => act(async () => { await setCfg(await api('follow', {id: a.id, name: a.name})); b.textContent = t('following'); b.disabled = true; });
-        return el('div', {className: 'row'}, el('span', {}, a.name + ' ', el('span', {className: 'mute', textContent: a.kana})), b);
-      }));
-    } catch (e) { $('dlgErr').textContent = e.message; }
   });
 };
 async function tryDo(fn) {

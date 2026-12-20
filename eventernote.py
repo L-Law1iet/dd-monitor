@@ -7,7 +7,6 @@ import re
 import threading
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from collections import Counter, namedtuple
 from datetime import datetime
@@ -282,12 +281,3 @@ def user_favorites(user, who, force=False):
     page, _, _ = fetch(f"/users/{user}", who, force, ttl=FAVORITES_TTL, force_age=FAVORITES_FORCE_AGE)
     section = re.search(r"お気に入り声優/アーティスト</h2>(.*?)</ul>", page, re.S)
     return parse_actors(section[1]) if section else []
-
-
-def search_actors(keyword, who):
-    q = urllib.parse.urlencode({"keyword": keyword, "limit": 100})
-    page, _, _ = fetch(f"/actors/search?{q}", who)
-    section = re.search(r'<ul class="gb_actors_list.*?</ul>', page, re.S)
-    actors = parse_actors(section[0]) if section else []
-    actors.sort(key=lambda a: (a["name"] != keyword, -a["number"]))
-    return actors[:30]

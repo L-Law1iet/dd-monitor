@@ -308,18 +308,15 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/mine":
             return self.reply(venues.annotate(en.user_events(self.viewed(user, q), who, force)))
         if url.path == "/api/history":
-            ids = [a["id"] for a in store.follows(uid)]
+            ids = [a["id"] for a in self.artists(user, q, who)]
             return self.reply(venues.annotate(en.user_history(self.viewed(user, q), who, ids)))
+        if url.path == "/api/favorites":  # whose artists to show while viewing someone else's ID
+            return self.reply({"actors": self.artists(user, q, who)})
         if url.path == "/api/actor":
             actor_id = int(q["id"])
-            if all(a["id"] != actor_id for a in store.follows(uid)):
+            if all(a["id"] != actor_id for a in self.artists(user, q, who)):
                 raise en.FetchError("not_following", 404)
             return self.reply(venues.annotate(en.actor_events(actor_id, who, force)))
-        if url.path == "/api/search":
-            keyword = q["q"].strip()
-            if not 1 <= len(keyword) <= 50:
-                raise en.FetchError("bad_keyword", 400)
-            return self.reply({"actors": en.search_actors(keyword, who)})
         if url.path == "/api/admin":
             return self.reply({"users": store.list_users(), "stats": {**en.stats(), **store.counts()}})
         if url.path in ("/api/tickets", "/api/tickets.csv") and user["guest"]:
@@ -367,14 +364,6 @@ class Handler(BaseHTTPRequestHandler):
                 favorites = en.user_favorites(parse_en_user(user["en_user"]), self.who(user), bool(body.get("force")))
                 skipped = store.sync_favorites(uid, favorites, MAX_FOLLOWS)
             return self.reply(self.config(user, skipped=skipped))
-        if self.path == "/api/follow":
-            actor = {"id": int(body["id"]), "name": str(body["name"])[:100]}
-            if not store.follow(uid, actor, MAX_FOLLOWS):
-                raise en.FetchError("follow_limit", 400, n=MAX_FOLLOWS)
-            return self.reply(self.config(user))
-        if self.path == "/api/unfollow":
-            store.remove_follow(uid, int(body["id"]))
-            return self.reply(self.config(user))
         if self.path == "/api/admin/invite":
             target = int(body["id"]) if body.get("id") else None
             if target is None and store.counts()["invited"] >= MAX_INVITED:
@@ -414,6 +403,12 @@ class Handler(BaseHTTPRequestHandler):
     def viewed(user, q):
         """The Eventernote user to show: someone else's ID given as ?user= (read-only viewing), or the account's own."""
         return parse_en_user(q["user"] if q.get("user") else user["en_user"])
+
+    def artists(self, user, q, who):
+        """Followed artists: the account's own, or the favorites of the Eventernote ID being viewed (same limit)."""
+        if not q.get("user"):
+            return store.follows(user["id"])
+        return [{"id": a["id"], "name": a["name"]} for a in en.user_favorites(parse_en_user(q["user"]), who)][:MAX_FOLLOWS]
 
     def google_flow(self, fn):
         """Browser navigations, so failures go back to the page as ?google_error=code instead of JSON."""

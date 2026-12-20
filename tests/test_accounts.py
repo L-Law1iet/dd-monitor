@@ -48,5 +48,17 @@ class Passwords(unittest.TestCase):
         self.assertEqual(store.google_user("sub-2"), uid)
 
 
+    def test_follows_mirror_eventernote_favorites(self):
+        uid = store.new_guest("fan")
+        with store.db() as c:  # rows left by older versions: followed by hand, and a hidden favorite
+            c.execute("INSERT INTO follows(user_id,actor_id,name,state) VALUES(?,?,?,?)", (uid, 9, "manual", "manual"))
+            c.execute("INSERT INTO follows(user_id,actor_id,name,state) VALUES(?,?,?,?)", (uid, 2, "B", "hidden"))
+        favs = [{"id": 1, "name": "A"}, {"id": 2, "name": "B"}, {"id": 3, "name": "C"}]
+        self.assertEqual(store.sync_favorites(uid, favs, 2), 1)  # one cut by the limit
+        self.assertEqual([a["id"] for a in store.follows(uid)], [1, 2])
+        store.sync_favorites(uid, [{"id": 3, "name": "C2"}], 10)
+        self.assertEqual(store.follows(uid), [{"id": 3, "name": "C2", "source": "en"}])
+
+
 if __name__ == "__main__":
     unittest.main()
