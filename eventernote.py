@@ -205,7 +205,7 @@ def parse_events(page):
         if not date or not title:
             continue
         times = dict(re.findall(r"(開場|開演|終演)\s+(\d{1,2}:\d{2})", block))
-        place = re.search(r'<a href="/places/\d+">(.*?)</a>', block, re.S)
+        place = re.search(r'<a href="/places/(\d+)">(.*?)</a>', block, re.S)
         img = re.search(r'<img src="(https://[^"]+)"', block)
         count = re.search(r'title="参加者数">\s*(\d+)', block)
         events.append({
@@ -215,7 +215,8 @@ def parse_events(page):
             "open": times.get("開場"),
             "start": times.get("開演"),
             "end": times.get("終演"),
-            "place": _text(place[1]) if place else "",
+            "place": _text(place[2]) if place else "",
+            "placeId": int(place[1]) if place else None,
             "image": html.unescape(img[1]) if img else "",
             "count": int(count[1]) if count else 0,
             "actors": [{"id": a["id"], "name": a["name"]} for a in parse_actors(block)],
@@ -261,7 +262,8 @@ def user_history(user, who, actor_ids):
         truncated = True
     keep = set(actor_ids)
     events = [{"id": e["id"], "title": e["title"], "date": e["date"], "open": e["open"], "start": e["start"],
-               "place": e["place"], "image": e["image"], "actors": [a for a in e["actors"] if a["id"] in keep]}
+               "place": e["place"], "placeId": e["placeId"], "image": e["image"],
+               "actors": [a for a in e["actors"] if a["id"] in keep]}
               for e in sorted(seen.values(), key=lambda e: (e["date"], e["start"] or e["open"] or "99:99"), reverse=True)]
     return {"events": events, "truncated": truncated, "fetchedAt": oldest, "stale": stale}
 

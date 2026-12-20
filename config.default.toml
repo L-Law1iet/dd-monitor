@@ -29,6 +29,11 @@ favorites_refresh_min_age = 15     # "Refresh" won't refetch favorites newer tha
 history_ttl = 86400                # attended-event pages after the first
 keep_days = 7                      # delete cached pages older than this from disk
 
+# Venue addresses, fetched in the background to sort events by region
+[venues]
+daily_max = 300                    # venue pages fetched per day at most (counted in Japan time)
+retry_days = 7                     # wait this long before trying a venue page that failed again
+
 # Requests people send to this site
 [requests]
 max_connections = 64

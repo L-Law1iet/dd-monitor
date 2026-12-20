@@ -8,7 +8,8 @@ A clean way to view [Eventernote](https://www.eventernote.com/). See the events 
 
 - **Four tabs**: My events, Following, Attended and Stats each have their own page. The URL keeps the current tab (`#mine`, `#feed`, `#history`, `#stats`).
 - **My events**: upcoming events you registered for on Eventernote, with a countdown, door and start times, and the venue. Filter by year or month. The next one is shown as a large card at the top.
-- **Events by artists you follow**: one timeline for everyone you follow. Filter by artist, year, month or keyword. Events you're attending and same-day clashes are marked.
+- **Events by artists you follow**: one timeline for everyone you follow. Filter by artist, year, month, region or keyword. Events you're attending and same-day clashes are marked.
+- **Region filter**: events are sorted by venue into Kanto, Kansai, Tokai, Kyushu & Okinawa, elsewhere in Japan, Taiwan, overseas, online and other. The server slowly looks up venue addresses on Eventernote in the background (at least 1 second apart, with a daily cap, and paused while anyone is waiting for data). Until a venue's address is known, its region is guessed from the venue and event names.
 - **Favorites sync**: artists you add to or remove from your Eventernote favorites update automatically. You can also search for other artists and follow them here.
 - **Attended events**: the events you've attended, with a bar chart of events per month (per year when showing all time); click a bar to filter. It shows this year by default, and you can switch to all time, a year, or a month.
 - **Stats**: totals for events, venues and ticket spending, plus rankings of how often you've seen each artist you follow, your top 10 venues, and ticket spending by artist. Filter by year or month.
@@ -97,6 +98,7 @@ Then run `docker compose restart`. If a name is misspelled or a value is invalid
 | `[eventernote]` | Requests to Eventernote: spacing, daily limit, queue limits, and allowances per user and for guests |
 | `[cache]` | How long the shared cache lasts, and how new data must be for "Refresh" to skip refetching it |
 | `[requests]` | Requests to this site: connections, rates per IP and per account, and login and guest-creation attempts |
+| `[venues]` | Background venue lookups: how many venues a day at most, and how many days to wait after a failure |
 | `[accounts]` | Limits on each account type, the follow limit, how long guests are kept, and ticket records per account |
 
 These protections are fixed and aren't in the config file:
@@ -118,7 +120,9 @@ All interface text and error messages are in [`static/i18n.js`](static/i18n.js).
 
 Commit messages must follow [Conventional Commits](https://www.conventionalcommits.org/). Run `npm install` once (requires Node.js 26.13 or later), and every commit will be checked automatically.
 
-When you push to `main`, GitHub Actions checks commit messages and syntax. semantic-release then picks the version number and creates a tag and a GitHub Release. Each new version also builds a Docker image (amd64 and arm64) and pushes it to `ghcr.io/l-law1iet/dd-monitor`, with tags such as `latest`, `1`, `1.3` and `1.3.0`.
+Run the tests with `python -m unittest discover tests`.
+
+When you push to `main`, GitHub Actions checks commit messages and syntax and runs the tests. semantic-release then picks the version number and creates a tag and a GitHub Release. Each new version also builds a Docker image (amd64 and arm64) and pushes it to `ghcr.io/l-law1iet/dd-monitor`, with tags such as `latest`, `1`, `1.3` and `1.3.0`.
 
 | Commit | Version change |
 |---|---|

@@ -142,6 +142,7 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 #periodCard{margin-top:14px}
 .card+.grid2,.grid2{margin-top:14px}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px;align-items:start}
 .hint{font-size:12.5px;margin:8px 0 2px}
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:36px 16px;text-align:center;color:var(--mute)}.empty .ic{color:var(--axis)}.empty button{display:inline-flex;align-items:center;gap:6px}
 .month{font-weight:600;color:var(--mute);padding:16px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bar input{flex:1;min-width:150px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -196,7 +197,7 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
   .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:8px}
   .top .head{margin:0 auto 0 0;align-items:center;gap:4px}.top .head h2{display:none}.top .head .mute{font-size:14px;font-weight:600;color:var(--ink)}
   .top .bar{margin:0}
-  #page-feed .top .bar{display:contents}#page-feed .search{order:9;flex:1 1 100%}
+  #page-feed .top .bar{display:contents}#page-feed .search{order:9;flex:1 1 100%}#page-feed .dd-btn{min-width:0;padding:7px 8px 7px 12px}
   .top .info{display:inline-flex;padding:4px;line-height:0;background:none;box-shadow:none;color:var(--mute)}.top .info[aria-expanded=true]{color:var(--acc)}
   .note:not(.show){display:none}.note{margin:0 0 10px}
   /* Artist chips scroll sideways in one line */
@@ -247,6 +248,7 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
       <div class="bar">
         <input id="filter" class="search" type="search" data-t-ph="filterHint" data-t-aria="filterHint">
         <select id="feedPeriod" data-t-aria="year"></select><select id="feedPeriodM" data-t-aria="month" hidden></select>
+        <select id="feedRegion" data-t-aria="region"><option value="all"></option></select>
       </div>
     </div>
     <div class="chips" id="chips"></div>
@@ -433,6 +435,7 @@ function dropdown(sel) {
   sync();
 }
 for (const p of ['mine', 'feed', 'history', 'stats']) { dropdown($(p + 'Period')); dropdown($(p + 'PeriodM')); }
+dropdown($('feedRegion')); $('feedRegion').nextElementSibling.classList.add('region');
 
 // Phones: fade the chip row's edges while there is more to scroll to
 function chipFade() {
@@ -498,6 +501,8 @@ const fmt = (d, opt) => new Date(d).toLocaleDateString(LOCALE, {timeZone: 'UTC',
 const daysTo = d => Math.round((Date.parse(d) - Date.parse(cfg.today)) / 864e5);
 const rel = n => n === 0 ? t('today') : n === 1 ? t('tomorrow') : n === -1 ? t('yesterday') : n < -30 ? '' : n < 0 ? t('daysAgo', {n: -n}) : t('inDays', {n});
 
+// Region keys from regions.py, in menu order
+const REGIONS = ['kanto', 'kansai', 'tokai', 'kyushu', 'japan_other', 'taiwan', 'overseas', 'online', 'other'];
 const CURRENCIES = ['JPY', 'TWD', 'USD', 'KRW', 'HKD', 'CNY', 'EUR'];
 // Fixed symbols, because locales disagree (zh-TW writes TWD and USD both as "$")
 const SYMBOLS = {JPY: '¥', TWD: 'NT$', USD: 'US$', KRW: '₩', HKD: 'HK$', CNY: 'CN¥', EUR: '€'};
@@ -534,6 +539,7 @@ function eventMeta(e) {
 // Long line-ups: show 4 artist tags (3 on phones) and a +N tag for the rest; status tags always show
 const TAGS_SHOWN = 4, TAGS_SHOWN_PHONE = 3;
 function foldTags(tags) {
+  tags = tags.filter(Boolean);  // callers pass null for a missing status tag
   const artists = tags.filter(n => n.className === 'tag'), status = tags.filter(n => n.className !== 'tag');
   const more = (keep, cls) => {
     const rest = artists.slice(keep);
@@ -666,11 +672,20 @@ function render() {
   const kw = $('filter').value.trim().toLowerCase(), all = [...merged.values()];
   const fp = periodMenu($('feedPeriod'), all.map(e => e.date));
   const inRange = all.filter(e => inPeriod(fp, e.date));
-  const shown = inRange.filter(e => (only == null || e.by.includes(only)) &&
-      (!kw || [e.title, e.place, ...e.actors.map(a => a.name)].join(' ').toLowerCase().includes(kw)))
+  // Every filter narrows the others (AND); each region option counts what the other filters leave
+  const region = $('feedRegion').value || 'all', regionOf = e => e.region || 'other';
+  const inRegion = e => region === 'all' || regionOf(e) === region;
+  const base = inRange.filter(e => (only == null || e.by.includes(only)) &&
+      (!kw || [e.title, e.place, ...e.actors.map(a => a.name)].join(' ').toLowerCase().includes(kw)));
+  const perRegion = {};
+  for (const e of base) perRegion[regionOf(e)] = (perRegion[regionOf(e)] || 0) + 1;
+  $('feedRegion').replaceChildren(new Option(`${t('allRegions')} (${base.length})`, 'all'),
+    ...REGIONS.filter(k => perRegion[k] || k === region).map(k => new Option(`${t('region_' + k)} (${perRegion[k] || 0})`, k)));
+  $('feedRegion').value = region;
+  const shown = base.filter(inRegion)
     .sort((a, b) => (a.date + (a.start || a.open || '99')).localeCompare(b.date + (b.start || b.open || '99')));
   $('chips').replaceChildren(...cfg.actors.map(a => {
-    const c = inRange.filter(e => e.by.includes(a.id)).length;
+    const c = inRange.filter(e => e.by.includes(a.id) && inRegion(e)).length;
     const b = el('button', {className: 'chip', textContent: `${a.name} ${errors[a.id] ? t('loadFailed') : feeds[a.id] ? c : '…'}`, title: errors[a.id] || ''});
     b.setAttribute('aria-pressed', only === a.id);
     b.onclick = () => { only = only === a.id ? null : a.id; render(); };
@@ -681,7 +696,12 @@ function render() {
   $('feedN').hidden = !cfg.actors.length || !!loading; $('feedN').textContent = all.length;
   const joined = new Set(mine?.events.map(e => e.id)), busy = new Set(mine?.events.map(e => e.date));
   if (!cfg.actors.length) note($('feed'), t('noFollows'));
-  else if (!shown.length) note($('feed'), loading ? t('loading') : t('noMatch'));
+  else if (!shown.length && loading) note($('feed'), t('loading'));
+  else if (!shown.length) {
+    const filtered = kw || only != null || region !== 'all' || fp !== 'all';
+    $('feed').replaceChildren(el('div', {className: 'empty'}, icon('search', 32), el('p', {textContent: t('noMatch')}),
+      filtered ? el('button', {type: 'button', onclick: clearFeedFilters}, icon('x', 15), t('clearFilters')) : null));
+  }
   else timeline($('feed'), shown, e => [
     ...e.by.map(id => el('span', {className: 'tag', textContent: names.get(id)})),
     joined.has(e.id) ? el('span', {className: 'tag ok'}, icon('check', 13), t('joined'))
@@ -698,6 +718,11 @@ function render() {
   renderHistory();
 }
 function renderHistory() { renderAttended(); renderStats(); }
+function clearFeedFilters() {
+  $('filter').value = ''; only = null;
+  $('feedRegion').value = 'all'; $('feedPeriod').value = 'all'; $('feedPeriodM').value = '';
+  render();
+}
 // Shared by both pages: the history message (no ID / loading / error), or '' once data is in
 const historyMsg = () => !cfg.user ? t('needId') : historyErr || (!history && t('loading')) || '';
 function renderAttended() {
@@ -951,7 +976,7 @@ $('regForm').onsubmit = ev => {
 };
 $('close').onclick = () => $('dlg').close();
 $('refresh').onclick = async () => { try { cfg = await api('config'); load(true); } catch (e) { $('status').textContent = e.message; } };
-$('filter').oninput = $('minePeriodM').onchange = $('feedPeriodM').onchange = render;
+$('filter').oninput = $('minePeriodM').onchange = $('feedPeriodM').onchange = $('feedRegion').onchange = render;
 $('historyPeriodM').onchange = renderAttended;
 $('statsPeriodM').onchange = renderStats;
 $('artistMore').onclick = () => { showAll.artist = !showAll.artist; renderStats(); };

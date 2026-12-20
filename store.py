@@ -36,6 +36,10 @@ CREATE TABLE IF NOT EXISTS tickets(
   user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, event_id INTEGER NOT NULL,
   title TEXT NOT NULL, date TEXT NOT NULL, seat_type TEXT NOT NULL DEFAULT '', seat TEXT NOT NULL, price REAL, currency TEXT NOT NULL,
   memo TEXT NOT NULL, updated REAL NOT NULL, PRIMARY KEY(user_id, event_id));
+-- Venue details from Eventernote place pages, shared by every account; ok=0 means the fetch failed
+CREATE TABLE IF NOT EXISTS venues(
+  place_id INTEGER PRIMARY KEY, name TEXT NOT NULL, pref INTEGER, address TEXT NOT NULL DEFAULT '',
+  maps_url TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '', fetched_at REAL NOT NULL, ok INTEGER NOT NULL);
 """
 
 
@@ -341,3 +345,23 @@ def save_ticket(uid, t, limit):
 def delete_ticket(uid, event_id):
     with db() as c:
         c.execute("DELETE FROM tickets WHERE user_id=? AND event_id=?", (uid, event_id))
+
+
+def venues(ids):
+    """Cached venue rows by place ID, for the IDs that have one."""
+    ids = [i for i in set(ids) if isinstance(i, int)]
+    out = {}
+    with db() as c:
+        for start in range(0, len(ids), 500):  # stay under SQLite's limit on query parameters
+            chunk = ids[start:start + 500]
+            for r in c.execute(f"SELECT * FROM venues WHERE place_id IN ({','.join('?' * len(chunk))})", chunk):
+                out[r["place_id"]] = dict(r)
+    return out
+
+
+def save_venue(place_id, name, info, region, ok):
+    with db() as c:
+        c.execute("INSERT OR REPLACE INTO venues(place_id,name,pref,address,maps_url,region,fetched_at,ok) "
+                  "VALUES(?,?,?,?,?,?,?,?)",
+                  (place_id, name, info.get("pref"), info.get("address", ""), info.get("maps_url", ""), region,
+                   time.time(), int(ok)))

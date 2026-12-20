@@ -27,6 +27,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 import eventernote as en
 import google_auth as ga
 import store
+import venues
 from limits import Limiter
 from settings import C, OVERRIDE
 
@@ -305,15 +306,15 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/config":
             return self.reply(self.config(user))
         if url.path == "/api/mine":
-            return self.reply(en.user_events(parse_en_user(user["en_user"]), who, force))
+            return self.reply(venues.annotate(en.user_events(parse_en_user(user["en_user"]), who, force)))
         if url.path == "/api/history":
             ids = [a["id"] for a in store.follows(uid)]
-            return self.reply(en.user_history(parse_en_user(user["en_user"]), who, ids))
+            return self.reply(venues.annotate(en.user_history(parse_en_user(user["en_user"]), who, ids)))
         if url.path == "/api/actor":
             actor_id = int(q["id"])
             if all(a["id"] != actor_id for a in store.follows(uid)):
                 raise en.FetchError("not_following", 404)
-            return self.reply(en.actor_events(actor_id, who, force))
+            return self.reply(venues.annotate(en.actor_events(actor_id, who, force)))
         if url.path == "/api/search":
             keyword = q["q"].strip()
             if not 1 <= len(keyword) <= 50:
@@ -530,6 +531,7 @@ if __name__ == "__main__":
         print(f"Valid for 7 days, works once:\n{PUBLIC_URL}/join#{store.new_invite(uid)}")
         sys.exit()
     threading.Thread(target=janitor, daemon=True).start()
+    threading.Thread(target=venues.worker, daemon=True).start()
     if OVERRIDE.exists():
         print(f"Using settings from {OVERRIDE}", flush=True)
     print(f"DD Monitor is running on port {PORT}", flush=True)
