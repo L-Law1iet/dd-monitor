@@ -11,7 +11,11 @@ function themePref() {
 function applyTheme(pref = themePref()) {
   const dark = pref === 'dark' || (pref === 'system' && darkQuery.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  // The browser's bar and the phone's status bar follow the page
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#09090b' : '#ffffff');
 }
+// Installable as an app; the worker caches nothing (see sw.js)
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 applyTheme();
 darkQuery.addEventListener('change', () => applyTheme());
 

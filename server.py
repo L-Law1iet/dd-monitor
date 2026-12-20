@@ -196,7 +196,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        if "Cache-Control" not in (headers or {}):  # only the icons may be cached
+            self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("X-Robots-Tag", "noindex")
@@ -282,6 +283,12 @@ class Handler(BaseHTTPRequestHandler):
         force = q.get("force") == "1"
         if url.path in ("/i18n.js", "/icons.js", "/theme.js"):
             return self.reply((STATIC / url.path[1:]).read_bytes(), ctype="text/javascript; charset=utf-8")
+        if url.path == "/sw.js":  # served from the root so it may cover the whole site
+            return self.reply((STATIC / "sw.js").read_bytes(), ctype="text/javascript; charset=utf-8")
+        if url.path == "/manifest.webmanifest":
+            return self.reply((STATIC / "manifest.webmanifest").read_bytes(), ctype="application/manifest+json")
+        if re.fullmatch(r"/icons/[a-z0-9-]+\.png", url.path) and (STATIC / url.path[1:]).is_file():
+            return self.reply((STATIC / url.path[1:]).read_bytes(), ctype="image/png", headers={"Cache-Control": "public, max-age=86400"})
         if url.path == "/theme.css":
             return self.reply((STATIC / "theme.css").read_bytes(), ctype="text/css; charset=utf-8")
         if url.path == "/join":

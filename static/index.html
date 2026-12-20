@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DD Monitor">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>DD Monitor</title>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/theme.css">
@@ -43,7 +51,7 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .tform .acts{display:flex;gap:8px;justify-content:flex-end}.tform .acts .del{margin-right:auto;color:var(--warn)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:900px;margin:auto;padding:20px 16px 60px}
-header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-20px -16px 14px;padding:12px 16px;
+header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-20px -16px 14px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;  /* the top inset clears the iPhone status bar in the installed app */
   background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);box-shadow:0 1px 0 var(--hair)}
 h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}.logo{flex:none;border-radius:9px;box-shadow:0 2px 8px rgb(124 58 237/.35)}h2{font-size:16px;margin:0}h3{font-size:14.5px;margin:18px 0 6px}
 .mute{color:var(--mute);font-size:13px}.err{color:var(--warn);font-size:14px}
@@ -167,7 +175,7 @@ html.locked{overflow:hidden}
 dialog.drawer{width:min(512px,92vw);padding:0;border-radius:20px;overflow:hidden;flex-direction:column;max-height:min(88vh,860px)}
 dialog.drawer[open]{display:flex}
 .drawer .grab{display:none}
-.drawer #eClose{position:absolute;top:12px;right:12px;z-index:2;background:var(--field)}
+.drawer .xclose{position:absolute;top:12px;right:12px;z-index:2;background:var(--field)}
 .ebody{overflow:auto;padding:22px 20px 4px;scrollbar-width:thin;scrollbar-color:var(--axis) transparent}
 .ehead{display:flex;gap:16px;align-items:flex-start}
 .ecover{flex:none;width:104px;height:104px;border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
@@ -187,6 +195,15 @@ dialog.drawer[open]{display:flex}
 .etoast{position:absolute;left:50%;bottom:86px;transform:translate(-50%,8px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
   background:var(--ink);color:var(--bg);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
 .etoast.show{opacity:1;transform:translate(-50%,0)}
+.ptitle{font-size:17px;margin:0 40px 12px 0}.ptitle:focus{outline:none}
+.pwrap{display:flex;justify-content:center;margin-bottom:12px}
+#poster{height:min(56vh,540px);width:auto;aspect-ratio:9/16;border-radius:18px;box-shadow:var(--shadow-lg);background:#09090b}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;border-top:1px solid var(--hair);cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;padding:0;border-radius:13px;background:var(--axis);box-shadow:none;position:relative;cursor:pointer;transition:background-color .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked{background:var(--accbg)}.switch input:checked::after{transform:translateX(18px)}
+.switch input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pacts{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.pacts>*{flex-direction:row;font-size:14.5px}
 @keyframes sheet{from{transform:translateY(100%)}}
 @keyframes pop{from{transform:scale(.96);opacity:0}}
 dialog.drawer[open]{animation:pop .18s ease-out}
@@ -331,7 +348,7 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
   <section id="page-stats" role="tabpanel" aria-labelledby="tab-stats">
     <div class="top">
       <div class="head"><h2 data-t="statsTitle"></h2><span class="mute" id="statsInfo"></span><button class="info" data-icon="info" data-note="statsNote" aria-controls="statsNote" aria-expanded="false" data-t-aria="about" data-t-title="about"></button></div>
-      <div class="bar"><select id="statsPeriod" data-t-aria="year"></select><select id="statsPeriodM" data-t-aria="month" hidden></select></div>
+      <div class="bar"><select id="statsPeriod" data-t-aria="year"></select><select id="statsPeriodM" data-t-aria="month" hidden></select><button id="shareStats" class="icon" data-icon="share" data-icon-size="18" data-t-aria="shareStats" data-t-title="shareStats" hidden></button></div>
     </div>
     <div id="statsMsg"></div>
     <p class="mute note" id="statsNote" data-t="statsNote"></p>
@@ -410,10 +427,21 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
 </dialog>
 <dialog id="edlg" class="drawer" aria-labelledby="eTitle">
   <div class="grab" aria-hidden="true"></div>
-  <button id="eClose" class="icon" data-icon="x" data-icon-size="20" data-t-aria="close" data-t-title="close"></button>
+  <button id="eClose" class="icon xclose" data-icon="x" data-icon-size="20" data-t-aria="close" data-t-title="close"></button>
   <div class="ebody" id="eBody"></div>
   <div class="eacts" id="eActs"></div>
   <div class="etoast" id="eToast" role="status"></div>
+</dialog>
+<dialog id="pdlg" class="drawer" aria-labelledby="pT">
+  <div class="grab" aria-hidden="true"></div>
+  <button id="pClose" class="icon xclose" data-icon="x" data-icon-size="20" data-t-aria="close" data-t-title="close"></button>
+  <div class="ebody">
+    <h2 id="pT" class="sh ptitle" tabindex="-1" autofocus data-t="shareStats" data-icon="share"></h2>
+    <div class="pwrap"><canvas id="poster" width="1080" height="1920" role="img"></canvas></div>
+    <label class="switch" id="pSpendRow"><span data-t="posterShowSpend"></span><input type="checkbox" id="pSpend" role="switch"></label>
+    <label class="switch" id="pIdRow"><span data-t="posterShowId"></span><input type="checkbox" id="pId" role="switch" checked></label>
+  </div>
+  <div class="eacts pacts"><button type="button" id="pShare" class="primary" data-icon="share" data-t="share" hidden></button><button type="button" id="pSave" data-icon="download" data-t="downloadPng"></button></div>
 </dialog>
 <dialog id="tdlg" aria-labelledby="tT">
   <div class="row" style="border:0"><h2 id="tT" class="sh" style="flex:1" tabindex="-1" autofocus data-t="ticketTitle" data-icon="ticket"></h2></div>
@@ -1131,6 +1159,11 @@ function renderStats() {
     tile('pin', t('statVenues'), places.size.toLocaleString(LOCALE)),
     tile('checkCircle', t('statTop'), artists.length ? names.get(artists[0].id) : '—', artists.length ? t('historyTimes', {n: artists[0].count}) : '', true),
     !cfg.guest && tile('ticket', t('statSpend'), spent ? spentLines : '—', spent ? '' : t('statSpendNone'), false, true)].filter(Boolean));
+  // What the share card shows
+  statsShot = {period: sp, events: events.length, venues: places.size, artistCount: counts.size,
+    artists: artists.slice(0, 5).map(c => ({name: names.get(c.id), count: c.count})),
+    venue: venues[0] ? {name: venues[0][0], count: venues[0][1].count} : null, spend: viewing || cfg.guest ? [] : spentLines};
+  $('shareStats').hidden = !events.length;
 
   $('artistN').textContent = artists.length ? t('artistCount', {n: artists.length}) : '';
   if (!artists.length) { $('artistMore').hidden = true; note($('artistList'), actors().length ? t('historyNone') : t(viewing ? 'viewNoFollows' : 'noFollows')); }
@@ -1273,6 +1306,133 @@ async function loadAdmin() {
 $('invite').onclick = () => tryDo(() => showLink(null, t('inviteNote')));
 $('copy').onclick = () => { $('link').select(); navigator.clipboard?.writeText($('link').value); };
 $('logout').onclick = () => (!cfg.guest || confirm(t('confirmGuestLogout'))) && tryDo(async () => { await api('logout', {}); try { sessionStorage.removeItem('viewing'); } catch {} location.reload(); });
+// ---- Share card: the stats as a 1080x1920 picture (9:16, for stories), drawn on a canvas.
+// Everything is drawn here, with no outside images, so exporting never runs into cross-origin limits.
+let statsShot = null, posterFile = null;
+const PW = 1080, PH = 1920, PFONT = 'system-ui, "Noto Sans TC", "Noto Sans JP", sans-serif';
+const pfont = (weight, size) => `${weight} ${size}px ${PFONT}`;
+// Shrink text to fit a width, then cut it with … if it still doesn't fit
+function fitText(ctx, text, maxW, weight, size, min = size * .6) {
+  let s = size;
+  for (ctx.font = pfont(weight, s); s > min && ctx.measureText(text).width > maxW; ) ctx.font = pfont(weight, s -= 2);
+  if (ctx.measureText(text).width <= maxW) return text;
+  let cut = [...text];
+  while (cut.length > 1 && ctx.measureText(cut.join('') + '…').width > maxW) cut.pop();
+  return cut.join('') + '…';
+}
+// Letter-spaced text, drawn a character at a time (canvas letterSpacing isn't everywhere yet)
+function spaced(ctx, text, x, y, gap) { for (const ch of text) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + gap; } }
+function drawLogo(ctx, x, y, size) {
+  const u = size / 32, g = ctx.createLinearGradient(x, y, x + size, y + size);
+  g.addColorStop(0, '#a78bfa'); g.addColorStop(1, '#6d28d9');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, size, size, 9 * u); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4 * u; ctx.lineCap = 'round';
+  for (const [bx, y0, y1] of [[8, 13, 19], [12.5, 10, 22], [17, 7.5, 24.5], [21.5, 11, 21], [26, 14, 18]]) {
+    ctx.beginPath(); ctx.moveTo(x + bx * u, y + y0 * u); ctx.lineTo(x + bx * u, y + y1 * u); ctx.stroke();
+  }
+}
+function drawPoster(canvas, s, {spend, id}) {
+  const ctx = canvas.getContext('2d'), L = 80, R = PW - 80, inner = R - L;
+  canvas.width = PW; canvas.height = PH;
+  // Background: near-black with purple and indigo glows
+  const bg = ctx.createLinearGradient(0, 0, PW, PH);
+  bg.addColorStop(0, '#120d24'); bg.addColorStop(.5, '#0b0a14'); bg.addColorStop(1, '#09090b');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, PW, PH);
+  const glow = (x, y, r, c) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(9,9,11,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  glow(920, 260, 640, 'rgba(139,92,246,.55)'); glow(100, 1160, 660, 'rgba(79,70,229,.42)'); glow(1000, 1760, 540, 'rgba(192,38,211,.22)');
+  const ink = a => `rgba(255,255,255,${a})`, shine = (y0, y1) => {
+    const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#c4b5fd'); return g;
+  };
+  // Brand
+  drawLogo(ctx, L, 90, 68);
+  ctx.fillStyle = '#fff'; ctx.font = pfont(800, 40); ctx.textBaseline = 'middle'; ctx.fillText('DD Monitor', L + 88, 125);
+  ctx.textBaseline = 'alphabetic';
+  // Period: 2026 / 2026.05 / ALL-TIME, then RECAP
+  const p = s.period, head = p === 'all' ? 'ALL-TIME' : p[0] === 'm' ? p.slice(1).replace('-', '.') : p.slice(1);
+  ctx.fillStyle = shine(250, 420); ctx.fillText(fitText(ctx, head, inner, 900, 200), L - 6, 410);
+  ctx.fillStyle = '#a78bfa'; ctx.font = pfont(800, 80); spaced(ctx, 'RECAP', L, 505, 24);
+  // Events attended, large
+  ctx.fillStyle = ink(.62); ctx.font = pfont(600, 38); ctx.fillText(t('statEvents'), L, 640);
+  ctx.fillStyle = shine(660, 870); ctx.fillText(fitText(ctx, s.events.toLocaleString(LOCALE), inner, 900, 260), L - 8, 870);
+  // Tiles: venues, artists, and spending when allowed
+  const tiles = [[t('statVenues'), s.venues.toLocaleString(LOCALE)], [t('statArtists'), s.artistCount.toLocaleString(LOCALE)]];
+  if (spend && s.spend.length) tiles.push([t('statSpend'), s.spend[0], s.spend.slice(1).map(v => '+ ' + v).join('  ')]);
+  const gap = 24, tw = (inner - gap * (tiles.length - 1)) / tiles.length;
+  tiles.forEach(([label, value, more], i) => {
+    const x = L + i * (tw + gap), y = 920;
+    ctx.fillStyle = ink(.07); ctx.beginPath(); ctx.roundRect(x, y, tw, 188, 28); ctx.fill();
+    ctx.strokeStyle = ink(.1); ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = ink(.62); ctx.fillText(fitText(ctx, label, tw - 56, 600, 30), x + 28, y + 64);
+    // Other currencies go on a smaller second line under the main one
+    ctx.fillStyle = '#fff'; ctx.fillText(fitText(ctx, value, tw - 56, 900, 78, 36), x + 28, y + (more ? 128 : 152));
+    if (more) { ctx.fillStyle = ink(.7); ctx.fillText(fitText(ctx, more, tw - 56, 700, 28, 20), x + 28, y + 166); }
+  });
+  // Top artists with bars
+  ctx.fillStyle = '#a78bfa'; ctx.font = pfont(800, 30); spaced(ctx, t('posterTopArtists'), L, 1190, 6);
+  const top = s.artists[0]?.count || 1;
+  if (!s.artists.length) { ctx.fillStyle = ink(.5); ctx.font = pfont(600, 36); ctx.fillText('—', L, 1260); }
+  s.artists.forEach((a, i) => {
+    const y = 1236 + i * 86, nameX = L + 70;
+    ctx.fillStyle = ink(.35); ctx.font = pfont(900, 42); ctx.fillText(String(i + 1), L, y + 38);
+    const count = t('eventCount', {n: a.count});
+    ctx.font = pfont(700, 34); const cw = ctx.measureText(count).width;
+    ctx.fillStyle = ink(.75); ctx.textAlign = 'right'; ctx.fillText(count, R, y + 38); ctx.textAlign = 'left';
+    ctx.fillStyle = '#fff'; ctx.fillText(fitText(ctx, a.name, R - nameX - cw - 24, 800, 42, 30), nameX, y + 38);
+    ctx.fillStyle = ink(.08); ctx.beginPath(); ctx.roundRect(nameX, y + 56, R - nameX, 12, 6); ctx.fill();
+    const bar = ctx.createLinearGradient(nameX, 0, R, 0); bar.addColorStop(0, '#7c3aed'); bar.addColorStop(1, '#c084fc');
+    ctx.fillStyle = bar; ctx.beginPath(); ctx.roundRect(nameX, y + 56, Math.max(12, (R - nameX) * a.count / top), 12, 6); ctx.fill();
+  });
+  // Most visited venue
+  ctx.fillStyle = '#a78bfa'; ctx.font = pfont(800, 30); spaced(ctx, t('posterTopVenue'), L, 1720, 6);
+  if (s.venue) {
+    const count = t('historyTimes', {n: s.venue.count});
+    ctx.font = pfont(700, 34); const cw = ctx.measureText(count).width;
+    ctx.fillStyle = ink(.75); ctx.textAlign = 'right'; ctx.fillText(count, R, 1784); ctx.textAlign = 'left';
+    ctx.fillStyle = '#fff'; ctx.fillText(fitText(ctx, s.venue.name, inner - cw - 24, 800, 48, 32), L, 1784);
+  } else { ctx.fillStyle = ink(.5); ctx.font = pfont(600, 36); ctx.fillText('—', L, 1784); }
+  // Watermark
+  ctx.fillStyle = ink(.12); ctx.fillRect(L, 1826, inner, 2);
+  ctx.fillStyle = ink(.5); ctx.font = pfont(700, 28); ctx.fillText('DD Monitor', L, 1876);
+  if (id) { ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, '@' + id, inner / 2, 600, 28, 20), R, 1876); ctx.textAlign = 'left'; }
+}
+const posterName = () => `dd-monitor-${statsShot.period === 'all' ? 'all-time' : statsShot.period.slice(1)}.png`;
+async function redrawPoster() {
+  await document.fonts?.ready;
+  const canvas = $('poster');
+  drawPoster(canvas, statsShot, {spend: $('pSpend').checked && !$('pSpendRow').hidden, id: $('pId').checked ? enId() : ''});
+  canvas.setAttribute('aria-label', `${t('statEvents')} ${statsShot.events}`);
+  posterFile = null;
+  // Ready the file now: sharing must start straight from the tap, with no waiting in between
+  canvas.toBlob(blob => {
+    posterFile = new File([blob], posterName(), {type: 'image/png'});
+    $('pShare').hidden = !navigator.canShare?.({files: [posterFile]});
+  }, 'image/png');
+}
+function openPoster() {
+  if (!statsShot) return;
+  $('pSpendRow').hidden = !statsShot.spend.length;
+  $('pIdRow').hidden = !enId();
+  $('pdlg').showModal(); document.documentElement.classList.add('locked');
+  redrawPoster();
+}
+$('shareStats').onclick = openPoster;
+$('pSpend').onchange = $('pId').onchange = redrawPoster;
+$('pClose').onclick = () => $('pdlg').close();
+$('pdlg').addEventListener('click', ev => { if (ev.target === $('pdlg')) $('pdlg').close(); });
+$('pdlg').addEventListener('close', () => document.documentElement.classList.remove('locked'));
+$('pShare').onclick = () => {
+  if (posterFile) navigator.share({files: [posterFile], title: 'DD Monitor'}).catch(() => {});  // closing the share sheet is fine
+};
+$('pSave').onclick = () => {
+  const save = file => {
+    const a = el('a', {href: URL.createObjectURL(file), download: file.name});
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+  if (posterFile) save(posterFile);
+  else $('poster').toBlob(b => save(new File([b], posterName(), {type: 'image/png'})), 'image/png');
+};
+
 // Event drawer: everything about one event, opened from any card
 let drawerEvent = null;
 const venueInfo = new Map(), lineups = new Map();  // by place ID / event ID, kept for the visit

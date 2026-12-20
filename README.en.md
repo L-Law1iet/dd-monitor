@@ -17,6 +17,8 @@ A clean way to view [Eventernote](https://www.eventernote.com/). See the events 
 - **Ticket records**: once logged in to an account, record the seat type, seat, price and notes for events in My events and Attended. The Stats page shows the ticket total and spending by artist, and you can download everything as CSV.
 - **No sign-up**: enter an Eventernote ID to start. Create an account or sign in with Google later if you want to use it on other devices.
 - **View another ID**: enter a friend's Eventernote ID in "Settings" to see their events, their favorite artists' events and their attended history for a while. Your own ID, follows and ticket records stay as they are. Recently viewed IDs are one tap away.
+- **Share your stats**: the button at the top of Stats makes a 1080×1920 portrait recap (sized for stories) with events attended, venues, your top artists and top venue. Choose whether to show ticket spending and your Eventernote ID; phones can share it directly, and anything can download the PNG.
+- **Add to Home Screen**: install it as an app (Chrome on Android: "Install app"; Safari on iPhone: "Add to Home Screen") and it opens full screen. Nothing is cached, so it always shows fresh data.
 - **Light and dark themes**: the button at the top right switches between light, dark and matching your system, which is the default.
 - **Three languages**: Traditional Chinese, Japanese and English. It follows your browser's language, and you can switch manually.
 
