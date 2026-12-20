@@ -34,6 +34,8 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .search{padding-left:32px;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='%238a8a93' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 9px center}
 .ticket{font-size:13.5px;margin-top:4px;color:var(--acc)}
 .tbtn{font-size:12.5px;padding:1px 9px;margin:6px 0 0;border-radius:20px;color:var(--mute)}
+/* No ticket yet: a quiet text button instead of a framed one */
+.tbtn.add{background:none;box-shadow:none;opacity:.8}.tbtn.add:hover{background:var(--chip);opacity:1}
 #tT:focus,#dlgT:focus{outline:none}
 .tev{display:grid;gap:3px;font-size:13.5px;color:var(--mute);margin-top:2px}.tev b{color:var(--ink);font-weight:600}.tev span{display:flex;align-items:center;gap:5px}
 .tform{display:grid;gap:10px;margin-top:12px}.tform label{display:grid;gap:3px;font-size:13.5px;color:var(--mute)}
@@ -65,6 +67,7 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .thumb img{display:block;width:100%;height:100%;object-fit:cover}
 .noimg{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#fff}.noimg .ic{opacity:.9;filter:drop-shadow(0 1px 2px rgb(0 0 0/.2))}
 .tag{display:inline-flex;align-items:center;background:var(--chip);color:var(--ink);border-radius:999px;padding:0 9px;font-size:12.5px;line-height:21px;margin:5px 5px 0 0}
+.tag.fold,.tag.plus.phone{display:none}.tag.plus{background:none;box-shadow:inset 0 0 0 1px var(--hair);color:var(--mute);cursor:default}
 .tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.warn{background:var(--amb-bg);color:var(--amb)}
 /* Up next: the nearest event, with its cover blurred into a glow behind it */
 .hero{position:relative;overflow:hidden;isolation:isolate;display:flex;gap:20px;align-items:center;background:var(--card);border-radius:22px;padding:20px;margin:4px 0 18px;box-shadow:var(--shadow)}
@@ -115,7 +118,9 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .srow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;transition:background-color .15s}.srow:hover{background:var(--chip)}
 .srow .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
 .srow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srow.other .nm{color:var(--mute)}
-.srow .val{flex:none;font-weight:700;white-space:nowrap}.srow .pct{flex:none;width:3.2em;text-align:right;color:var(--mute);font-size:12.5px}
+.srow .val{flex:none;font-weight:700;white-space:nowrap}
+.srow.grp{width:100%;font:inherit;text-align:left;background:none;box-shadow:none;cursor:pointer}.srow.grp .ic{flex:none;color:var(--mute);transition:transform .15s}.srow.grp[aria-expanded=true] .ic{transform:rotate(180deg)}
+.srow.sub{padding-left:30px;font-size:14px}.srow.sub .val{font-weight:600}.ssub{margin-bottom:2px}.srow .pct{flex:none;width:3.2em;text-align:right;color:var(--mute);font-size:12.5px}
 @media(prefers-reduced-motion:reduce){.brow .fill,.sbar i{transition:none}}
 #historyEvents{margin-top:18px}
 .cchart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;height:150px;margin-top:22px;border-bottom:1px solid var(--axis)}
@@ -149,6 +154,7 @@ dialog form{display:flex;gap:8px;margin:6px 0}dialog form input{flex:1;min-width
 dialog section{margin-top:12px;background:var(--card);border-radius:14px;padding:12px 14px}
 dialog section>.sh,dialog section>label.sh,dialog section>.row:first-child .sh{font-weight:600}
 dialog section .mute{line-height:1.45}
+dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
 .row{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair)}.row span:first-child{flex:1;min-width:0}
 .seg{display:inline-flex;gap:2px;padding:3px;background:var(--field);border-radius:999px}.seg button{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:none;box-shadow:none;font-size:13px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--pill);color:var(--acc);box-shadow:var(--shadow)}
@@ -195,6 +201,9 @@ dialog section .mute{line-height:1.45}
   .note:not(.show){display:none}.note{margin:0 0 10px}
   /* Artist chips scroll sideways in one line */
   .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:0 16px}.chips::-webkit-scrollbar{display:none}.chip{flex:none;white-space:nowrap}
+  /* Fade the edge that has more chips past it */
+  .chips{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+  .tag.fold-phone,.tag.plus.wide{display:none}.tag.plus.phone{display:inline-flex}
   /* Day label above the cards, so cards use the full width */
   .day{display:block;padding:10px 0 12px}
   .date{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.date b{display:inline;font-size:15px}.date div:empty{display:none}
@@ -282,7 +291,6 @@ dialog section .mute{line-height:1.45}
         <div class="card">
           <div class="card-h"><h3 class="sh" data-t="spendByArtist" data-icon="ticket"></h3></div>
           <div id="spendList"></div>
-          <button class="more" id="spendMore" hidden></button>
           <p class="mute hint" data-t="spendNote"></p>
           <p class="mute hint" data-t="spendRateNote"></p>
         </div>
@@ -310,7 +318,7 @@ dialog section .mute{line-height:1.45}
   <section id="acct" hidden>
     <div class="sh" data-t="googleAccount" data-icon="key"></div>
     <div class="row" style="border:0"><span class="mute" id="gState"></span><a class="btn gsi" id="gLink" href="/auth/google?mode=link" data-t="googleLink" data-icon="google"></a><button id="gUnlink" data-t="googleUnlink" data-icon="unlink"></button></div>
-    <div class="sh" style="margin-top:12px" data-t="ticketRecords" data-icon="ticket"></div>
+    <div class="sh sep" data-t="ticketRecords" data-icon="ticket"></div>
     <div class="row" style="border:0"><span class="mute" id="tCount"></span><a class="btn" href="/api/tickets.csv" download data-t="downloadCsv" data-icon="download"></a></div>
   </section>
   <section>
@@ -426,6 +434,15 @@ function dropdown(sel) {
 }
 for (const p of ['mine', 'feed', 'history', 'stats']) { dropdown($(p + 'Period')); dropdown($(p + 'PeriodM')); }
 
+// Phones: fade the chip row's edges while there is more to scroll to
+function chipFade() {
+  const c = $('chips'), end = c.scrollWidth - c.clientWidth - c.scrollLeft;
+  c.style.setProperty('--fl', c.scrollLeft > 2 ? '28px' : '0px');
+  c.style.setProperty('--fr', end > 2 ? '28px' : '0px');
+}
+$('chips').addEventListener('scroll', chipFade, {passive: true});
+addEventListener('resize', chipFade); addEventListener('hashchange', () => requestAnimationFrame(chipFade));  // after the page is shown
+new MutationObserver(chipFade).observe($('chips'), {childList: true});
 // Phones: the about text opens from the (i) button
 for (const b of document.querySelectorAll('.info')) b.onclick = () => {
   const open = b.getAttribute('aria-expanded') !== 'true';
@@ -493,7 +510,7 @@ function ticketBits(e) {
     tk.price != null && el('span', {title: t('price')}, icon('cash', 14), money(tk.price, tk.currency)),
     tk.memo && el('span', {title: t('memo')}, icon('note', 14), tk.memo)].filter(Boolean) : [];
   return [parts.length ? el('div', {className: 'ticket'}, ...parts) : null,
-    el('button', {className: 'tbtn', onclick: () => openTicket(e)}, icon(tk ? 'pencil' : 'plus', 13), tk ? t('editTicket') : t('addTicket'))];
+    el('button', {className: 'tbtn' + (tk ? '' : ' add'), onclick: () => openTicket(e)}, icon(tk ? 'pencil' : 'plus', 13), tk ? t('editTicket') : t('addTicket'))];
 }
 // Some venue names on Eventernote start with sort marks such as "!_"
 const venue = p => (p || '').replace(/^[!_\s]+/, '');
@@ -514,7 +531,25 @@ function eventMeta(e) {
   return el('div', {className: 'mute meta'}, ...(time || place ? [time && el('span', {}, icon('clock', 14), time), place && el('span', {}, icon('pin', 14), place)]
     : [el('span', {textContent: t('noDetails')})]));
 }
+// Long line-ups: show 4 artist tags (3 on phones) and a +N tag for the rest; status tags always show
+const TAGS_SHOWN = 4, TAGS_SHOWN_PHONE = 3;
+function foldTags(tags) {
+  const artists = tags.filter(n => n.className === 'tag'), status = tags.filter(n => n.className !== 'tag');
+  const more = (keep, cls) => {
+    const rest = artists.slice(keep);
+    if (!rest.length) return null;
+    const m = el('span', {className: 'tag plus ' + cls, textContent: '+' + rest.length, title: rest.map(n => n.textContent).join('、')});
+    m.setAttribute('aria-label', t('moreArtists', {n: rest.length, names: m.title}));
+    return m;
+  };
+  artists.forEach((n, i) => {
+    if (i >= TAGS_SHOWN) n.classList.add('fold');
+    else if (i >= TAGS_SHOWN_PHONE) n.classList.add('fold-phone');
+  });
+  return [...artists, more(TAGS_SHOWN, 'wide'), more(TAGS_SHOWN_PHONE, 'phone'), ...status].filter(Boolean);
+}
 function card(e, tags, withTicket) {
+  tags = foldTags(tags);
   return el('article', {className: 'ev'},
     el('div', {className: 'thumb'}, picture(e, 24)),
     el('div', {className: 'info'},
@@ -616,7 +651,9 @@ function render() {
   else if (!mine.events.length) note($('mine'), t('noMyEvents'));
   else if (!mineShown.length) note($('mine'), t('noMatch'));
   // The Up next event is shown large at the top, so the list leaves it out
-  const next = mine && !mineErr ? mine.events.find(x => daysTo(x.date) >= 0) : null;
+  // ...but only while it falls inside the chosen year or month
+  const up = mine && !mineErr ? mine.events.find(x => daysTo(x.date) >= 0) : null;
+  const next = up && inPeriod(mp, up.date) ? up : null;
   renderHero(next, artistTags);
   if (mine && !mineErr && mineShown.length) timeline($('mine'), mineShown.filter(e => e !== next), artistTags, true);
 
@@ -749,21 +786,38 @@ function rankList(box, rows, limit, podium = false) {
 const TO_TWD = {TWD: 1, JPY: 0.21, USD: 32, KRW: 0.023, HKD: 4.1, CNY: 4.4, EUR: 34.5};
 const inTWD = bag => Object.entries(bag).reduce((n, [c, v]) => n + v * (TO_TWD[c] ?? 0), 0);
 // Spending by artist: a stacked bar of the first four in fixed colours, the rest folded into a grey Other
-function spendChart(box, rows, other, limit) {
+function spendChart(box, rows, other, fmtBag) {
   const total = rows.reduce((n, r) => n + r.twd, 0) + (other ? other.twd : 0) || 1;
   const named = rows.slice(0, 4), restTwd = rows.slice(4).reduce((n, r) => n + r.twd, 0) + (other ? other.twd : 0);
   const segs = [...named.map((r, i) => [`var(--s${i + 1})`, r.twd]), ...(restTwd ? [['var(--s-other)', restTwd]] : [])];
   const bars = segs.map(([c, v]) => { const i = el('i'); i.style.setProperty('--c', c); i.dataset.v = v; return i; });
   const bar = decor(el('div', {className: 'sbar'}, ...bars));  // the list below carries the same numbers
-  const pct = v => Math.round(v / total * 100) + '%';
+  const pct = v => v > 0 && v / total < .005 ? '<1%' : Math.round(v / total * 100) + '%';
   const line = (r, c, cls = '') => {
     const d = el('span', {className: 'dot'}); d.style.setProperty('--c', c);
     return el('div', {className: 'srow' + cls, title: r.title}, d, el('span', {className: 'nm', textContent: r.name}),
       el('span', {className: 'val', textContent: r.label}), el('span', {className: 'pct', textContent: pct(r.twd)}));
   };
-  const list = rows.map((r, i) => line(r, i < 4 ? `var(--s${i + 1})` : 'var(--s-other)'));
-  if (other) list.push(line(other, 'var(--s-other)', ' other'));
-  box.replaceChildren(bar, ...list.slice(0, limit));
+  // The list matches the bar: one row per colour, and Other opens to show what it holds
+  const list = named.map((r, i) => line(r, `var(--s${i + 1})`));
+  const folded = [...rows.slice(4), ...(other ? [{...other, other: true}] : [])];
+  if (folded.length === 1) list.push(line(folded[0], 'var(--s-other)', folded[0].other ? ' other' : ''));
+  else if (folded.length) {
+    const bag = {};
+    for (const r of folded) for (const [c, v] of Object.entries(r.bag)) bag[c] = (bag[c] || 0) + v;
+    const open = showAll.spend, label = fmtBag(bag);
+    const sub = el('div', {className: 'ssub', id: 'spendOther', hidden: !open}, ...folded.map(r =>
+      el('div', {className: 'srow sub' + (r.other ? ' other' : ''), title: r.title}, el('span', {className: 'nm', textContent: r.name}),
+        el('span', {className: 'val', textContent: r.label}), el('span', {className: 'pct', textContent: pct(r.twd)}))));
+    const d = el('span', {className: 'dot'}); d.style.setProperty('--c', 'var(--s-other)');
+    const head = el('button', {type: 'button', className: 'srow grp', title: `${t('otherGroup', {n: folded.length})}：${label}`,
+      onclick: () => { showAll.spend = !showAll.spend; renderStats(); }},
+      d, el('span', {className: 'nm', textContent: t('otherGroup', {n: folded.length})}), el('span', {className: 'val', textContent: label}),
+      el('span', {className: 'pct', textContent: pct(restTwd)}), icon('chevron', 16));
+    head.setAttribute('aria-expanded', open); head.setAttribute('aria-controls', 'spendOther');
+    list.push(head, sub);
+  }
+  box.replaceChildren(bar, ...list);
   grow(bars, b => { b.style.flexGrow = b.dataset.v; });
 }
 function moreButton(btn, key, total) {
@@ -842,15 +896,15 @@ function renderStats() {
     return {name: place, sub: last, value: v.count, label, title: `${place}：${label}・${last}`};
   }), RANK_ROWS);
 
-  if (cfg.guest) { $('spendMore').hidden = true; note($('spendList'), t('ticketNeedAccount')); }
-  else if (!spent) { $('spendMore').hidden = true; note($('spendList'), t('spendNone')); }
+  if (cfg.guest) note($('spendList'), t('ticketNeedAccount'));
+  else if (!spent) note($('spendList'), t('spendNone'));
   else {
     // Order and bar sizes use the amounts converted to TWD, so mixed currencies compare fairly
-    const rows = [...byArtist].map(([id, bag]) => ({name: names.get(id), twd: inTWD(bag), label: fmtBag(bag)}))
+    const rows = [...byArtist].map(([id, bag]) => ({name: names.get(id), twd: inTWD(bag), label: fmtBag(bag), bag}))
       .sort((a, b) => b.twd - a.twd || a.name.localeCompare(b.name));
     rows.forEach(r => { r.title = `${r.name}：${r.label}`; });
-    const rest = Object.keys(other).length ? {name: t('otherEvents'), twd: inTWD(other), label: fmtBag(other), title: `${t('otherEvents')}：${fmtBag(other)}`} : null;
-    spendChart($('spendList'), rows, rest, moreButton($('spendMore'), 'spend', rows.length + !!rest));
+    const rest = Object.keys(other).length ? {name: t('otherEvents'), twd: inTWD(other), label: fmtBag(other), bag: other, title: `${t('otherEvents')}：${fmtBag(other)}`} : null;
+    spendChart($('spendList'), rows, rest, fmtBag);
   }
 }
 async function setCfg(c) { cfg = {...cfg, ...c}; }
@@ -901,7 +955,6 @@ $('filter').oninput = $('minePeriodM').onchange = $('feedPeriodM').onchange = re
 $('historyPeriodM').onchange = renderAttended;
 $('statsPeriodM').onchange = renderStats;
 $('artistMore').onclick = () => { showAll.artist = !showAll.artist; renderStats(); };
-$('spendMore').onclick = () => { showAll.spend = !showAll.spend; renderStats(); };
 // Changing the year resets the month to "Whole year"
 for (const [id, fn] of [['minePeriod', render], ['feedPeriod', render], ['historyPeriod', renderAttended], ['statsPeriod', renderStats]])
   $(id).onchange = () => { $(id + 'M').value = ''; fn(); };

@@ -89,6 +89,8 @@ const TEXT = {
   spendNote: ['多位關注藝人同台時，票價平均分攤；只計入有記錄票價的活動。', 'フォロー中の出演者が複数出演する場合は均等に按分します。チケット代を記録したイベントのみ集計します。', 'When several artists you follow share a show, its price is split evenly. Only events with a recorded price count.'],
   spendNone: ['這段期間還沒有記錄票價。到「參加紀錄」的活動卡片按「記錄票券」即可新增。', 'この期間はまだチケット代が記録されていません。「参加実績」のイベントで「チケットを記録」を押して追加できます。', 'No ticket prices recorded for this period yet. Add them with “Add ticket” on the Attended page.'],
   spendRateNote: ['長條比例以約略匯率換算成台幣計算，金額仍以原幣別顯示。', 'バーの割合はおおよそのレートで台湾ドルに換算して計算しています。金額は元の通貨のまま表示します。', 'Bar sizes convert to TWD at rough rates; amounts stay in their own currency.'],
+  otherGroup: ['其他 {n} 項', 'その他 {n}件', '{n|other|others}'],
+  moreArtists: ['另有 {n} 位：{names}', 'ほか{n}組：{names}', '{n} more: {names}'],
   otherEvents: ['其他活動', 'その他のイベント', 'Other events'],
   statEvents: ['參加場數', '参加したイベント', 'Events attended'],
   statArtists: ['看過的關注藝人', '見たフォロー中の出演者', 'Followed artists seen'],
