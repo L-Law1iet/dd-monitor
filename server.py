@@ -279,8 +279,10 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         force = q.get("force") == "1"
-        if url.path in ("/i18n.js", "/icons.js"):
+        if url.path in ("/i18n.js", "/icons.js", "/theme.js"):
             return self.reply((STATIC / url.path[1:]).read_bytes(), ctype="text/javascript; charset=utf-8")
+        if url.path == "/theme.css":
+            return self.reply((STATIC / "theme.css").read_bytes(), ctype="text/css; charset=utf-8")
         if url.path == "/join":
             return self.page("login.html")
         if url.path == "/auth/google":
