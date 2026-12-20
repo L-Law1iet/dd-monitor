@@ -20,6 +20,7 @@ A clean way to view [Eventernote](https://www.eventernote.com/). See the events 
 - **Share your stats**: the button at the top of Stats makes a 1080×1920 portrait recap (sized for stories) with events attended, venues, your top artists and top venue. Choose whether to show ticket spending and your Eventernote ID; phones can share it directly, and anything can download the PNG.
 - **Add to Home Screen**: install it as an app (Chrome on Android: "Install app"; Safari on iPhone: "Add to Home Screen") and it opens full screen. Nothing is cached, so it always shows fresh data.
 - **Light and dark themes**: the button at the top right switches between light, dark and matching your system, which is the default.
+- **Accent colour**: in Settings, pick one of 10 accent colours (violet, rose, pink, orange, amber, emerald, cyan, sky, blue, silver) for the whole site, in both light and dark mode; the share card uses it too. The choice is remembered on this device.
 - **Three languages**: Traditional Chinese, Japanese and English. It follows your browser's language, and you can switch manually.
 
 Data comes from Eventernote's public pages, so no Eventernote password is needed. This site is view-only: register for events on Eventernote.

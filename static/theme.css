@@ -4,7 +4,7 @@
   --field:rgb(0 0 0/.045);--field-h:rgb(0 0 0/.08);
   --ink:#18181b;--mute:#63636b;--hair:rgb(0 0 0/.05);--axis:rgb(0 0 0/.14);--grid:rgb(0 0 0/.1);
   --s1:#8b5cf6;--s2:#00b894;--s3:#f47230;--s4:#257de0;--s-other:#c4c4cc;
-  --acc:#7c3aed;--accbg:#7c3aed;--bar:#8b5cf6;--soft:rgb(124 58 237/.1);--pill:#fff;
+  --accent-text:var(--a-light);--acc:var(--accent-text);--accbg:var(--accent-button);--bar:var(--accent-solid);--soft:rgb(var(--accent-solid-rgb)/.1);--pill:#fff;
   --warn:#b45309;
   --chip:rgb(0 0 0/.05);--ok:#047857;--ok-bg:#d1fae5;--amb:#92400e;--amb-bg:#fef3c7;
   --shadow:0 1px 2px rgb(0 0 0/.04),0 6px 20px rgb(0 0 0/.05);--shadow-lg:0 12px 40px rgb(0 0 0/.16);--scrim:rgb(0 0 0/.35)}
@@ -13,7 +13,25 @@
   --field:rgb(255 255 255/.07);--field-h:rgb(255 255 255/.12);
   --ink:#fafafa;--mute:#a1a1aa;--hair:rgb(255 255 255/.1);--axis:rgb(255 255 255/.2);--grid:rgb(255 255 255/.1);
   --s1:#8b5cf6;--s2:#00b894;--s3:#f47230;--s4:#257de0;--s-other:#52525b;
-  --acc:#a78bfa;--accbg:#7c3aed;--bar:#8b5cf6;--soft:rgb(167 139 250/.16);--pill:#2c2c31;
+  --accent-text:var(--a-dark);--acc:var(--accent-text);--accbg:var(--accent-button);--bar:var(--accent-solid);--soft:rgb(var(--accent-solid-rgb)/.16);--pill:#2c2c31;
   --warn:#fbbf24;
   --chip:rgb(255 255 255/.1);--ok:#6ee7b7;--ok-bg:rgb(16 185 129/.15);--amb:#fcd34d;--amb-bg:rgb(245 158 11/.15);
   --shadow:0 1px 2px rgb(0 0 0/.5),0 8px 24px rgb(0 0 0/.3);--shadow-lg:0 16px 48px rgb(0 0 0/.6);--scrim:rgb(0 0 0/.6)}
+
+/* Accent colour ("推活顏色"): theme.js sets data-accent on <html>; violet is the default.
+   --a-light / --a-dark: text and icons on light / dark pages (--accent-text picks one)
+   --accent-solid (+ -rgb): bars, glows, swatches, tinted fills; never has text on it
+   --accent-button + --accent-foreground: anything with text on the accent (buttons, badges, counts),
+     darker where the solid colour is too light for small white text (WCAG AA 4.5:1)
+   --accent-gradient-end: second stop for the logo and the share card */
+:root,:root[data-accent=violet]{--a-light:#7c3aed;--a-dark:#a78bfa;--accent-solid:#8b5cf6;--accent-solid-rgb:139 92 246;--accent-button:#7c3aed;--accent-foreground:#fff;--accent-gradient-end:#6366f1}
+:root[data-accent=rose]{--a-light:#e11d48;--a-dark:#fb7185;--accent-solid:#f43f5e;--accent-solid-rgb:244 63 94;--accent-button:#e11d48;--accent-foreground:#fff;--accent-gradient-end:#e11d48}
+:root[data-accent=pink]{--a-light:#db2777;--a-dark:#f472b6;--accent-solid:#ec4899;--accent-solid-rgb:236 72 153;--accent-button:#db2777;--accent-foreground:#fff;--accent-gradient-end:#f43f5e}
+:root[data-accent=orange]{--a-light:#c2410c;--a-dark:#fb923c;--accent-solid:#f97316;--accent-solid-rgb:249 115 22;--accent-button:#c2410c;--accent-foreground:#fff;--accent-gradient-end:#ef4444}
+:root[data-accent=amber]{--a-light:#b45309;--a-dark:#fbbf24;--accent-solid:#f59e0b;--accent-solid-rgb:245 158 11;--accent-button:#f59e0b;--accent-foreground:#09090b;--accent-gradient-end:#ea580c}
+:root[data-accent=emerald]{--a-light:#047857;--a-dark:#34d399;--accent-solid:#10b981;--accent-solid-rgb:16 185 129;--accent-button:#10b981;--accent-foreground:#09090b;--accent-gradient-end:#06b6d4}
+:root[data-accent=cyan]{--a-light:#0e7490;--a-dark:#22d3ee;--accent-solid:#06b6d4;--accent-solid-rgb:6 182 212;--accent-button:#06b6d4;--accent-foreground:#09090b;--accent-gradient-end:#3b82f6}
+:root[data-accent=sky]{--a-light:#0369a1;--a-dark:#38bdf8;--accent-solid:#0ea5e9;--accent-solid-rgb:14 165 233;--accent-button:#0ea5e9;--accent-foreground:#09090b;--accent-gradient-end:#6366f1}
+:root[data-accent=blue]{--a-light:#2563eb;--a-dark:#60a5fa;--accent-solid:#3b82f6;--accent-solid-rgb:59 130 246;--accent-button:#2563eb;--accent-foreground:#fff;--accent-gradient-end:#8b5cf6}
+:root[data-accent=mono]{--a-light:#18181b;--a-dark:#f4f4f5;--accent-solid:#18181b;--accent-solid-rgb:24 24 27;--accent-button:#18181b;--accent-foreground:#fff;--accent-gradient-end:#52525b}
+:root[data-theme=dark][data-accent=mono]{--accent-solid:#f4f4f5;--accent-solid-rgb:244 244 245;--accent-button:#f4f4f5;--accent-foreground:#09090b;--accent-gradient-end:#a1a1aa}

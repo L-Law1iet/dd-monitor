@@ -17,6 +17,18 @@ function applyTheme(pref = themePref()) {
 // Installable as an app; the worker caches nothing (see sw.js)
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 applyTheme();
+// Accent colour, also saved in localStorage; set here in <head> so pages never flash violet first
+const ACCENTS = ['violet', 'rose', 'pink', 'orange', 'amber', 'emerald', 'cyan', 'sky', 'blue', 'mono'];
+function accentPref() {
+  try { const v = localStorage.getItem('accent'); if (ACCENTS.includes(v)) return v; } catch {}
+  return 'violet';
+}
+function setAccent(a) {
+  try { localStorage.setItem('accent', a); } catch {}
+  document.documentElement.dataset.accent = a;
+  document.dispatchEvent(new Event('accentchange'));
+}
+document.documentElement.dataset.accent = accentPref();
 darkQuery.addEventListener('change', () => applyTheme());
 
 // Wire a button that steps light -> dark -> system; needs icons.js and i18n.js

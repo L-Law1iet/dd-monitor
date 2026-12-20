@@ -31,7 +31,7 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .ic{flex:none;vertical-align:-.2em}
 .icon{padding:7px;line-height:0;display:inline-flex;align-items:center;justify-content:center}
 .sh{display:inline-flex;align-items:center;gap:6px}
-.primary,.primary:hover{background:var(--accbg);box-shadow:none;color:#fff}.primary:hover{filter:brightness(1.1)}
+.primary,.primary:hover{background:var(--accbg);box-shadow:none;color:var(--accent-foreground)}.primary:hover{filter:brightness(1.1)}
 .spin .ic-refresh{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin .ic-refresh{animation:none}}
 .meta{display:flex;flex-wrap:wrap;gap:2px 12px}.meta span{display:inline-flex;align-items:center;gap:4px}
@@ -86,7 +86,7 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .hero .cover img{display:block;width:100%;height:100%;object-fit:cover}
 .hero .body{min-width:0;overflow-wrap:anywhere}
 .hero .eyebrow{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
-.hero .count{display:inline-flex;align-items:center;background:var(--accbg);color:#fff;border-radius:999px;padding:1px 10px;font-size:12.5px;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.hero .count{display:inline-flex;align-items:center;background:var(--accbg);color:var(--accent-foreground);border-radius:999px;padding:1px 10px;font-size:12.5px;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
 .hero h3{font-size:21px;line-height:1.3;margin:6px 0 4px;font-weight:800;letter-spacing:-.01em}.hero h3 a{color:inherit}
 .hero .meta{font-size:13.5px}
 .hero .htk{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px}.hero .htk .ticket,.hero .htk .tbtn{margin:0}
@@ -116,7 +116,7 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .brow{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:10px;margin-top:4px;padding:8px 12px;border-radius:12px;transition:background-color .15s}
 .brow:hover{background:var(--chip)}
 .brow .fill{position:absolute;inset:0 auto 0 0;z-index:-1;width:0;border-radius:12px;background:var(--bar);opacity:var(--o);transition:width .7s cubic-bezier(.16,1,.3,1)}
-:root[data-theme=dark] .brow .fill{background:#a78bfa}
+:root[data-theme=dark] .brow .fill{background:var(--accent-text)}
 .brow .rk{flex:none;width:1.5em;text-align:right;color:var(--mute);font-size:13px;font-weight:700}.brow .rk.top{color:var(--acc)}
 .brow .nm{flex:1;min-width:0}.brow .nm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow .nm small{color:var(--mute);font-size:12px}
 .brow .val{flex:none;font-weight:800;font-size:14px;white-space:nowrap}
@@ -183,7 +183,7 @@ dialog.drawer[open]{display:flex}
 .etop{min-width:0;flex:1}
 .etop h2:focus{outline:none}.etop h2{font-size:18px;line-height:1.35;margin:2px 36px 8px 0;font-weight:800;overflow-wrap:anywhere}
 .erow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--mute);font-size:13.5px;margin-top:4px}
-.ebadge{background:var(--accbg);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.ebadge{background:var(--accbg);color:var(--accent-foreground);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
 .esec{margin-top:14px;background:var(--card);border-radius:14px;padding:12px 14px}
 .esec>.sh{font-weight:600;margin-bottom:6px}
 .esec .addr{margin-top:2px;font-size:13.5px;overflow-wrap:anywhere}
@@ -201,7 +201,7 @@ dialog.drawer[open]{display:flex}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;border-top:1px solid var(--hair);cursor:pointer}
 .switch input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;padding:0;border-radius:13px;background:var(--axis);box-shadow:none;position:relative;cursor:pointer;transition:background-color .2s}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
-.switch input:checked{background:var(--accbg)}.switch input:checked::after{transform:translateX(18px)}
+.switch input:checked{background:var(--accbg)}.switch input:checked::after{background:var(--accent-foreground)}.switch input:checked::after{transform:translateX(18px)}
 .switch input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .pacts{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.pacts>*{flex-direction:row;font-size:14.5px}
 @keyframes sheet{from{transform:translateY(100%)}}
@@ -231,6 +231,14 @@ dialog .sep{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
 .row{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair)}.row span:first-child{flex:1;min-width:0}
 .seg{display:inline-flex;gap:2px;padding:3px;background:var(--field);border-radius:999px}.seg button{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:none;box-shadow:none;font-size:13px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--pill);color:var(--acc);box-shadow:var(--shadow)}
+/* Accent swatches: round buttons, the chosen one ringed */
+.accrow{flex-wrap:wrap;gap:8px 12px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.sw{width:28px;height:28px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(0 0 0/.12);background:var(--c);transition:transform .15s}
+.sw:hover{transform:scale(1.1)}
+.sw[aria-checked=true]{box-shadow:0 0 0 2px var(--raise),0 0 0 4px var(--c)}
+.sw.mono{--c:var(--ink);background:linear-gradient(135deg,#18181b 50%,#f4f4f5 50%)}
+.sw:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
 .list{max-height:230px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--axis) transparent}.list .row:last-child{border-bottom:0}
 .list .row button{padding:4px 10px;font-size:13.5px;border-radius:999px}
 /* Phones: dialogs rise from the bottom as a sheet */
@@ -251,11 +259,11 @@ dialog .dhead{position:sticky;top:-20px;z-index:5;margin:-20px -20px 0;padding:2
 .dd-list li.act{background:var(--field-h)}
 
 /* ===== Phones and small tablets (below 768px). Wider screens keep the layout above. ===== */
-.short,.top .info,footer,.mobile-only{display:none}
+.short,.top .info,footer,.mobile-only,.phone-row{display:none}
 @media(max-width:767px){
   /* One-line header: logo, refresh and settings. Language and theme live in settings, the data time in the footer. */
   header{flex-wrap:nowrap;margin-bottom:10px}header .langbox,header #theme,header>.ic-globe{display:none}
-  .mobile-only{display:block}
+  .mobile-only{display:block}.phone-row{display:flex}
   footer{display:block;text-align:center;margin:28px 0 0;font-size:12.5px}
   .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   /* Bottom tab bar */
@@ -268,7 +276,7 @@ dialog .dhead{position:sticky;top:-20px;z-index:5;margin:-20px -20px 0;padding:2
   .tabs a[aria-selected=true]>span[data-icon]{background:var(--soft);border-radius:999px;padding:2px 14px}
   .tabs a>span[data-icon]{padding:2px 14px}
   .tabs .short{display:block}
-  .tabs .n{position:absolute;top:1px;left:calc(50% + 8px);margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:16px;font-weight:700;text-align:center;background:var(--accbg);color:#fff}
+  .tabs .n{position:absolute;top:1px;left:calc(50% + 8px);margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:16px;font-weight:700;text-align:center;background:var(--accbg);color:var(--accent-foreground)}
   /* Title row: count on the left, menus on the right; the tab bar already names the page */
   .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:8px}
   .top .head{margin:0 auto 0 0;align-items:center;gap:4px}.top .head h2{display:none}.top .head .mute{font-size:14px;font-weight:600;color:var(--ink)}
@@ -296,7 +304,7 @@ dialog .dhead{position:sticky;top:-20px;z-index:5;margin:-20px -20px 0;padding:2
 <body>
 <div class="wrap">
   <header>
-    <h1><svg class="logo" aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M8 13v6M12.5 10v12M17 7.5v17M21.5 11v10M26 14v4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>DD Monitor</h1>
+    <h1><svg class="logo" aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--accent-solid)"/><stop offset="1" style="stop-color:var(--accent-gradient-end)"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M8 13v6M12.5 10v12M17 7.5v17M21.5 11v10M26 14v4" style="stroke:var(--accent-foreground)" stroke-width="2.4" stroke-linecap="round"/></svg>DD Monitor</h1>
     <span class="mute" id="status" role="status"></span>
     <label class="langbox"><select id="lang" data-t-aria="language"></select></label>
     <button id="theme" class="icon"></button>
@@ -381,10 +389,11 @@ dialog .dhead{position:sticky;top:-20px;z-index:5;margin:-20px -20px 0;padding:2
 </div>
 <dialog id="dlg" aria-labelledby="dlgT">
   <div class="row dhead" style="border:0"><h2 id="dlgT" style="flex:1" tabindex="-1" autofocus data-t="settings"></h2><button id="close" class="icon" data-icon="x" data-icon-size="20" data-t-aria="close" data-t-title="close"></button></div>
-  <section class="mobile-only" id="display">
+  <section id="display">
     <div class="sh" data-t="display" data-icon="monitor"></div>
-    <div class="row"><span data-t="language"></span><select id="lang2" data-t-aria="language"></select></div>
-    <div class="row" style="border:0"><span data-t="themeLabel"></span><div class="seg" id="themeSeg" role="group" data-t-aria="themeLabel"></div></div>
+    <div class="row phone-row"><span data-t="language"></span><select id="lang2" data-t-aria="language"></select></div>
+    <div class="row"><span data-t="themeLabel"></span><div class="seg" id="themeSeg" role="group" data-t-aria="themeLabel"></div></div>
+    <div class="row accrow" style="border:0"><span data-t="accentLabel"></span><div class="swatches" id="accentSwatches" role="radiogroup" data-t-aria="accentLabel"></div></div>
   </section>
   <section id="reg" hidden>
     <div data-t="registerIntro"></div>
@@ -571,6 +580,18 @@ function themeSeg() {
   }));
 }
 document.addEventListener('themechange', themeSeg); themeSeg();
+// Accent ("推活顏色"): each swatch shows its solid colour; picking one recolours the site at once
+const ACCENT_SWATCH = {violet: '#8b5cf6', rose: '#f43f5e', pink: '#ec4899', orange: '#f97316', amber: '#f59e0b',
+  emerald: '#10b981', cyan: '#06b6d4', sky: '#0ea5e9', blue: '#3b82f6', mono: ''};
+function accentSwatches() {
+  $('accentSwatches').replaceChildren(...ACCENTS.map(a => {
+    const b = el('button', {type: 'button', className: 'sw' + (a === 'mono' ? ' mono' : ''), title: t('accent_' + a), onclick: () => setAccent(a)});
+    if (ACCENT_SWATCH[a]) b.style.setProperty('--c', ACCENT_SWATCH[a]);
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-label', t('accent_' + a)); b.setAttribute('aria-checked', accentPref() === a);
+    return b;
+  }));
+}
+document.addEventListener('accentchange', accentSwatches); accentSwatches();
 $('minePeriod').dataset.default = $('feedPeriod').dataset.default = 'all';
 $('historyPeriod').dataset.desc = $('statsPeriod').dataset.desc = '1';
 const SITE = 'https://www.eventernote.com';
@@ -1326,35 +1347,43 @@ function fitText(ctx, text, maxW, weight, size, min = size * .6) {
 }
 // Letter-spaced text, drawn a character at a time (canvas letterSpacing isn't everywhere yet)
 function spaced(ctx, text, x, y, gap) { for (const ch of text) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + gap; } }
-function drawLogo(ctx, x, y, size) {
+// The card is always dark, so it takes the accent's dark-page colours (silver for mono)
+function posterColors() {
+  const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
+  if (accentPref() === 'mono') return {text: '#f4f4f5', solid: '#e4e4e7', rgb: '228 228 231', end: '#71717a', endRgb: '113 113 122', fg: '#09090b'};
+  const end = v('--accent-gradient-end'), hex = parseInt(end.slice(1), 16);
+  return {text: v('--a-dark'), solid: v('--accent-solid'), rgb: v('--accent-solid-rgb'), end,
+    endRgb: `${hex >> 16} ${hex >> 8 & 255} ${hex & 255}`, fg: v('--accent-foreground')};
+}
+function drawLogo(ctx, x, y, size, c) {
   const u = size / 32, g = ctx.createLinearGradient(x, y, x + size, y + size);
-  g.addColorStop(0, '#a78bfa'); g.addColorStop(1, '#6d28d9');
+  g.addColorStop(0, c.solid); g.addColorStop(1, c.end);
   ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, size, size, 9 * u); ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4 * u; ctx.lineCap = 'round';
+  ctx.strokeStyle = c.fg; ctx.lineWidth = 2.4 * u; ctx.lineCap = 'round';
   for (const [bx, y0, y1] of [[8, 13, 19], [12.5, 10, 22], [17, 7.5, 24.5], [21.5, 11, 21], [26, 14, 18]]) {
     ctx.beginPath(); ctx.moveTo(x + bx * u, y + y0 * u); ctx.lineTo(x + bx * u, y + y1 * u); ctx.stroke();
   }
 }
 function drawPoster(canvas, s, {spend, id}) {
-  const ctx = canvas.getContext('2d'), L = 80, R = PW - 80, inner = R - L;
+  const ctx = canvas.getContext('2d'), L = 80, R = PW - 80, inner = R - L, c = posterColors();
   canvas.width = PW; canvas.height = PH;
   // Background: near-black with purple and indigo glows
   const bg = ctx.createLinearGradient(0, 0, PW, PH);
-  bg.addColorStop(0, '#120d24'); bg.addColorStop(.5, '#0b0a14'); bg.addColorStop(1, '#09090b');
+  bg.addColorStop(0, '#0f0e16'); bg.addColorStop(.5, '#0b0b10'); bg.addColorStop(1, '#09090b');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, PW, PH);
   const glow = (x, y, r, c) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(9,9,11,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
-  glow(920, 260, 640, 'rgba(139,92,246,.55)'); glow(100, 1160, 660, 'rgba(79,70,229,.42)'); glow(1000, 1760, 540, 'rgba(192,38,211,.22)');
+  glow(920, 260, 640, `rgb(${c.rgb} / .55)`); glow(100, 1160, 660, `rgb(${c.endRgb} / .42)`); glow(1000, 1760, 540, `rgb(${c.rgb} / .22)`);
   const ink = a => `rgba(255,255,255,${a})`, shine = (y0, y1) => {
-    const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#c4b5fd'); return g;
+    const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#ffffff'); g.addColorStop(1, c.text); return g;
   };
   // Brand
-  drawLogo(ctx, L, 90, 68);
+  drawLogo(ctx, L, 90, 68, c);
   ctx.fillStyle = '#fff'; ctx.font = pfont(800, 40); ctx.textBaseline = 'middle'; ctx.fillText('DD Monitor', L + 88, 125);
   ctx.textBaseline = 'alphabetic';
   // Period: 2026 / 2026.05 / ALL-TIME, then RECAP
   const p = s.period, head = p === 'all' ? 'ALL-TIME' : p[0] === 'm' ? p.slice(1).replace('-', '.') : p.slice(1);
   ctx.fillStyle = shine(250, 420); ctx.fillText(fitText(ctx, head, inner, 900, 200), L - 6, 410);
-  ctx.fillStyle = '#a78bfa'; ctx.font = pfont(800, 80); spaced(ctx, 'RECAP', L, 505, 24);
+  ctx.fillStyle = c.text; ctx.font = pfont(800, 80); spaced(ctx, 'RECAP', L, 505, 24);
   // Events attended, large
   ctx.fillStyle = ink(.62); ctx.font = pfont(600, 38); ctx.fillText(t('statEvents'), L, 640);
   ctx.fillStyle = shine(660, 870); ctx.fillText(fitText(ctx, s.events.toLocaleString(LOCALE), inner, 900, 260), L - 8, 870);
@@ -1372,7 +1401,7 @@ function drawPoster(canvas, s, {spend, id}) {
     if (more) { ctx.fillStyle = ink(.7); ctx.fillText(fitText(ctx, more, tw - 56, 700, 28, 20), x + 28, y + 166); }
   });
   // Top artists with bars
-  ctx.fillStyle = '#a78bfa'; ctx.font = pfont(800, 30); spaced(ctx, t('posterTopArtists'), L, 1190, 6);
+  ctx.fillStyle = c.text; ctx.font = pfont(800, 30); spaced(ctx, t('posterTopArtists'), L, 1190, 6);
   const top = s.artists[0]?.count || 1;
   if (!s.artists.length) { ctx.fillStyle = ink(.5); ctx.font = pfont(600, 36); ctx.fillText('—', L, 1260); }
   s.artists.forEach((a, i) => {
@@ -1383,11 +1412,11 @@ function drawPoster(canvas, s, {spend, id}) {
     ctx.fillStyle = ink(.75); ctx.textAlign = 'right'; ctx.fillText(count, R, y + 38); ctx.textAlign = 'left';
     ctx.fillStyle = '#fff'; ctx.fillText(fitText(ctx, a.name, R - nameX - cw - 24, 800, 42, 30), nameX, y + 38);
     ctx.fillStyle = ink(.08); ctx.beginPath(); ctx.roundRect(nameX, y + 56, R - nameX, 12, 6); ctx.fill();
-    const bar = ctx.createLinearGradient(nameX, 0, R, 0); bar.addColorStop(0, '#7c3aed'); bar.addColorStop(1, '#c084fc');
+    const bar = ctx.createLinearGradient(nameX, 0, R, 0); bar.addColorStop(0, c.solid); bar.addColorStop(1, c.text);
     ctx.fillStyle = bar; ctx.beginPath(); ctx.roundRect(nameX, y + 56, Math.max(12, (R - nameX) * a.count / top), 12, 6); ctx.fill();
   });
   // Most visited venue
-  ctx.fillStyle = '#a78bfa'; ctx.font = pfont(800, 30); spaced(ctx, t('posterTopVenue'), L, 1720, 6);
+  ctx.fillStyle = c.text; ctx.font = pfont(800, 30); spaced(ctx, t('posterTopVenue'), L, 1720, 6);
   if (s.venue) {
     const count = t('historyTimes', {n: s.venue.count});
     ctx.font = pfont(700, 34); const cw = ctx.measureText(count).width;
