@@ -22,10 +22,13 @@ function themeButton(b) {
     b.replaceChildren(icon(THEME_ICONS[p], 20));
     b.title = label; b.setAttribute('aria-label', label);
   };
-  b.onclick = () => {
-    const next = THEMES[(THEMES.indexOf(themePref()) + 1) % THEMES.length];
-    try { localStorage.setItem('theme', next); } catch {}
-    applyTheme(next); show();
-  };
+  b.onclick = () => setTheme(THEMES[(THEMES.indexOf(themePref()) + 1) % THEMES.length]);
+  document.addEventListener('themechange', show);
   show();
+}
+// Save and apply a choice; every theme control listens for 'themechange'
+function setTheme(p) {
+  try { localStorage.setItem('theme', p); } catch {}
+  applyTheme(p);
+  document.dispatchEvent(new Event('themechange'));
 }

@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DD Monitor</title>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/theme.css">
@@ -24,9 +24,6 @@ button[data-icon],.btn[data-icon]{display:inline-flex;align-items:center;gap:6px
 .icon{padding:7px;line-height:0;display:inline-flex;align-items:center;justify-content:center}
 .sh{display:inline-flex;align-items:center;gap:6px}
 .primary,.primary:hover{background:var(--accbg);box-shadow:none;color:#fff}.primary:hover{filter:brightness(1.1)}
-@media(max-width:600px){#status{order:5;flex-basis:100%}}
-@media(max-width:520px){.tabs{width:100%}.tabs a{flex:1 1 auto;padding:7px 5px;font-size:14px}.tabs .ic{display:none}.tabs .n{margin-left:3px;padding:0 5px}}
-@media(max-width:400px){.tabs .n{display:none}}  /* the page heading still shows the count */
 .spin .ic-refresh{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin .ic-refresh{animation:none}}
 .meta{display:flex;flex-wrap:wrap;gap:2px 12px}.meta span{display:inline-flex;align-items:center;gap:4px}
@@ -81,7 +78,8 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .hero .count{display:inline-flex;align-items:center;background:var(--accbg);color:#fff;border-radius:999px;padding:1px 10px;font-size:12.5px;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
 .hero h3{font-size:21px;line-height:1.3;margin:6px 0 4px;font-weight:800;letter-spacing:-.01em}.hero h3 a{color:inherit}
 .hero .meta{font-size:13.5px}
-@media(max-width:520px){.hero{flex-direction:column;align-items:flex-start;gap:14px;padding:16px}.hero .cover{width:96px}.hero h3{font-size:18px}}
+.hero .htk{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px}.hero .htk .ticket,.hero .htk .tbtn{margin:0}
+
 .langbox{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}.langbox select{color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
 .stat{background:var(--card);border-radius:16px;padding:12px 14px;min-width:0}
@@ -115,6 +113,8 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
   background:color-mix(in srgb,var(--raise) 72%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
   box-shadow:var(--shadow-lg),0 0 0 1px var(--hair);color:var(--ink);font-size:12.5px;padding:5px 10px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s;z-index:3}
 .cchart{position:relative}.ccol{z-index:1}
+/* Edge columns: keep the tooltip inside the card so it can't widen the page */
+.ccol:nth-child(-n+3)::after{left:0;transform:none}.ccol:nth-last-child(-n+2)::after{left:auto;right:0;transform:none}
 .cgrid{position:absolute;left:0;right:0;bottom:0;height:calc(100% - 18px);display:flex;flex-direction:column;pointer-events:none}
 .cgrid i{flex:1;border-top:1px dashed var(--grid)}
 .ccol:hover::after,.ccol:focus-visible::after{opacity:1}
@@ -135,6 +135,8 @@ dialog section{margin-top:12px;background:var(--card);border-radius:14px;padding
 dialog section>.sh,dialog section>label.sh,dialog section>.row:first-child .sh{font-weight:600}
 dialog section .mute{line-height:1.45}
 .row{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair)}.row span:first-child{flex:1;min-width:0}
+.seg{display:inline-flex;gap:2px;padding:3px;background:var(--field);border-radius:999px}.seg button{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:none;box-shadow:none;font-size:13px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--pill);color:var(--acc);box-shadow:var(--shadow)}
 .list{max-height:230px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--axis) transparent}.list .row:last-child{border-bottom:0}
 .list .row button{padding:4px 10px;font-size:13.5px;border-radius:999px}
 /* Phones: dialogs rise from the bottom as a sheet */
@@ -149,6 +151,45 @@ dialog section .mute{line-height:1.45}
 .dd-list li{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border-radius:9px;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
 .dd-list li .ic{visibility:hidden;color:var(--acc)}.dd-list li[aria-selected=true]{color:var(--acc);font-weight:600}.dd-list li[aria-selected=true] .ic{visibility:visible}
 .dd-list li.act{background:var(--field-h)}
+
+/* ===== Phones and small tablets (below 768px). Wider screens keep the layout above. ===== */
+.short,.top .info,footer,.mobile-only{display:none}
+@media(max-width:767px){
+  /* One-line header: logo, refresh and settings. Language and theme live in settings, the data time in the footer. */
+  header{flex-wrap:nowrap;margin-bottom:10px}header .langbox,header #theme,header>.ic-globe{display:none}
+  .mobile-only{display:block}
+  footer{display:block;text-align:center;margin:28px 0 0;font-size:12.5px}
+  .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  /* Bottom tab bar */
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,1fr);gap:0;width:auto;max-width:none;margin:0;
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-radius:0;overflow:visible;
+    background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);box-shadow:0 -1px 0 var(--hair)}
+  .tabs a{position:relative;flex-direction:column;gap:3px;padding:5px 0 3px;border-radius:12px;font-size:11px;line-height:1.2}
+  .tabs a[aria-selected=true]{background:none;box-shadow:none}
+  .tabs a>span[data-icon]{font-size:0;gap:0}.tabs a>span[data-icon] .ic{width:24px;height:24px}
+  .tabs a[aria-selected=true]>span[data-icon]{background:var(--soft);border-radius:999px;padding:2px 14px}
+  .tabs a>span[data-icon]{padding:2px 14px}
+  .tabs .short{display:block}
+  .tabs .n{position:absolute;top:1px;left:calc(50% + 8px);margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:16px;font-weight:700;text-align:center;background:var(--accbg);color:#fff}
+  /* Title row: count on the left, menus on the right; the tab bar already names the page */
+  .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:8px}
+  .top .head{margin:0 auto 0 0;align-items:center;gap:4px}.top .head h2{display:none}.top .head .mute{font-size:14px;font-weight:600;color:var(--ink)}
+  .top .bar{margin:0}
+  #page-feed .top .bar{display:contents}#page-feed .search{order:9;flex:1 1 100%}
+  .top .info{display:inline-flex;padding:4px;line-height:0;background:none;box-shadow:none;color:var(--mute)}.top .info[aria-expanded=true]{color:var(--acc)}
+  .note:not(.show){display:none}.note{margin:0 0 10px}
+  /* Artist chips scroll sideways in one line */
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:0 16px}.chips::-webkit-scrollbar{display:none}.chip{flex:none;white-space:nowrap}
+  /* Day label above the cards, so cards use the full width */
+  .day{display:block;padding:10px 0 12px}
+  .date{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.date b{display:inline;font-size:15px}.date div:empty{display:none}
+  /* Compact Up next */
+  .hero{gap:14px;padding:14px;border-radius:18px;margin-bottom:14px;align-items:flex-start}.hero .cover{width:84px;border-radius:10px}
+  .hero h3{font-size:17px;margin:4px 0 2px}.hero .meta{font-size:12.5px}
+  /* Ticket total spans both columns */
+  .stats{grid-template-columns:1fr 1fr}
+  .stat.wide{grid-column:span 2;display:flex;align-items:center;justify-content:space-between;gap:12px}.stat.wide .v{margin:0;text-align:right}
+}
 </style>
 </head>
 <body>
@@ -163,31 +204,37 @@ dialog section .mute{line-height:1.45}
   </header>
   <div class="bar" id="guestBar" hidden><span class="mute" style="flex:1;min-width:220px" data-t="guestNote"></span><button id="toReg" class="icon" data-icon="userPlus" data-icon-size="20" data-t-aria="createAccount" data-t-title="createAccount"></button></div>
   <nav class="tabs" role="tablist">
-    <a href="#mine" role="tab" id="tab-mine" aria-controls="page-mine"><span data-t="tabMine" data-icon="calendar"></span><span class="n" id="mineN" hidden></span></a>
-    <a href="#feed" role="tab" id="tab-feed" aria-controls="page-feed"><span data-t="tabFeed" data-icon="mic"></span><span class="n" id="feedN" hidden></span></a>
-    <a href="#history" role="tab" id="tab-history" aria-controls="page-history"><span data-t="tabHistory" data-icon="checkCircle"></span></a>
-    <a href="#stats" role="tab" id="tab-stats" aria-controls="page-stats"><span data-t="tabStats" data-icon="chart"></span></a>
+    <a href="#mine" role="tab" id="tab-mine" aria-controls="page-mine"><span data-t="tabMine" data-icon="calendar"></span><span class="short" data-t="tabMineS"></span><span class="n" id="mineN" hidden></span></a>
+    <a href="#feed" role="tab" id="tab-feed" aria-controls="page-feed"><span data-t="tabFeed" data-icon="mic"></span><span class="short" data-t="tabFeedS"></span><span class="n" id="feedN" hidden></span></a>
+    <a href="#history" role="tab" id="tab-history" aria-controls="page-history"><span data-t="tabHistory" data-icon="checkCircle"></span><span class="short" data-t="tabHistoryS"></span></a>
+    <a href="#stats" role="tab" id="tab-stats" aria-controls="page-stats"><span data-t="tabStats" data-icon="chart"></span><span class="short" data-t="tabStatsS"></span></a>
   </nav>
   <section id="page-mine" role="tabpanel" aria-labelledby="tab-mine">
-    <div class="head"><h2 data-t="myEvents"></h2><span class="mute" id="mineInfo"></span></div>
-    <div class="bar"><select id="minePeriod" data-t-aria="year"></select><select id="minePeriodM" data-t-aria="month" hidden></select></div>
+    <div class="top">
+      <div class="head"><h2 data-t="myEvents"></h2><span class="mute" id="mineInfo"></span></div>
+      <div class="bar"><select id="minePeriod" data-t-aria="year"></select><select id="minePeriodM" data-t-aria="month" hidden></select></div>
+    </div>
     <div id="hero" hidden></div>
     <div id="mine"></div>
   </section>
   <section id="page-feed" role="tabpanel" aria-labelledby="tab-feed">
-    <div class="head"><h2 data-t="followedEvents"></h2><span class="mute" id="feedInfo"></span></div>
-    <div class="bar">
-      <input id="filter" class="search" type="search" data-t-ph="filterHint" data-t-aria="filterHint">
-      <select id="feedPeriod" data-t-aria="year"></select><select id="feedPeriodM" data-t-aria="month" hidden></select>
+    <div class="top">
+      <div class="head"><h2 data-t="followedEvents"></h2><span class="mute" id="feedInfo"></span></div>
+      <div class="bar">
+        <input id="filter" class="search" type="search" data-t-ph="filterHint" data-t-aria="filterHint">
+        <select id="feedPeriod" data-t-aria="year"></select><select id="feedPeriodM" data-t-aria="month" hidden></select>
+      </div>
     </div>
     <div class="chips" id="chips"></div>
     <div id="feed"></div>
   </section>
   <section id="page-history" role="tabpanel" aria-labelledby="tab-history">
-    <div class="head"><h2 data-t="history"></h2><span class="mute" id="historyInfo"></span></div>
-    <div class="bar"><select id="historyPeriod" data-t-aria="year"></select><select id="historyPeriodM" data-t-aria="month" hidden></select></div>
+    <div class="top">
+      <div class="head"><h2 data-t="history"></h2><span class="mute" id="historyInfo"></span><button class="info" data-icon="info" data-note="historyNote" aria-controls="historyNote" aria-expanded="false" data-t-aria="about" data-t-title="about"></button></div>
+      <div class="bar"><select id="historyPeriod" data-t-aria="year"></select><select id="historyPeriodM" data-t-aria="month" hidden></select></div>
+    </div>
     <div id="historyMsg"></div>
-    <p class="mute" data-t="historyNote"></p>
+    <p class="mute note" id="historyNote" data-t="historyNote"></p>
     <div id="historyBody">
       <div class="card" id="periodCard">
         <div class="card-h"><h3 class="sh" data-icon="chart"><span id="periodTitle"></span></h3><span class="mute" id="periodInfo"></span></div>
@@ -199,10 +246,12 @@ dialog section .mute{line-height:1.45}
     </div>
   </section>
   <section id="page-stats" role="tabpanel" aria-labelledby="tab-stats">
-    <div class="head"><h2 data-t="statsTitle"></h2><span class="mute" id="statsInfo"></span></div>
-    <div class="bar"><select id="statsPeriod" data-t-aria="year"></select><select id="statsPeriodM" data-t-aria="month" hidden></select></div>
+    <div class="top">
+      <div class="head"><h2 data-t="statsTitle"></h2><span class="mute" id="statsInfo"></span><button class="info" data-icon="info" data-note="statsNote" aria-controls="statsNote" aria-expanded="false" data-t-aria="about" data-t-title="about"></button></div>
+      <div class="bar"><select id="statsPeriod" data-t-aria="year"></select><select id="statsPeriodM" data-t-aria="month" hidden></select></div>
+    </div>
     <div id="statsMsg"></div>
-    <p class="mute" data-t="statsNote"></p>
+    <p class="mute note" id="statsNote" data-t="statsNote"></p>
     <div id="statsBody">
       <div class="stats" id="statTiles"></div>
       <div class="card">
@@ -224,9 +273,15 @@ dialog section .mute{line-height:1.45}
       </div>
     </div>
   </section>
+  <footer class="mute" id="foot"></footer>
 </div>
 <dialog id="dlg" aria-labelledby="dlgT">
   <div class="row" style="border:0"><h2 id="dlgT" style="flex:1" tabindex="-1" autofocus data-t="settings"></h2><button id="close" class="icon" data-icon="x" data-icon-size="20" data-t-aria="close" data-t-title="close"></button></div>
+  <section class="mobile-only" id="display">
+    <div class="sh" data-t="display" data-icon="monitor"></div>
+    <div class="row"><span data-t="language"></span><select id="lang2" data-t-aria="language"></select></div>
+    <div class="row" style="border:0"><span data-t="themeLabel"></span><div class="seg" id="themeSeg" role="group" data-t-aria="themeLabel"></div></div>
+  </section>
   <section id="reg" hidden>
     <div data-t="registerIntro"></div>
     <form id="regForm" style="flex-wrap:wrap">
@@ -354,6 +409,27 @@ function dropdown(sel) {
   sync();
 }
 for (const p of ['mine', 'feed', 'history', 'stats']) { dropdown($(p + 'Period')); dropdown($(p + 'PeriodM')); }
+
+// Phones: the about text opens from the (i) button
+for (const b of document.querySelectorAll('.info')) b.onclick = () => {
+  const open = b.getAttribute('aria-expanded') !== 'true';
+  b.setAttribute('aria-expanded', open); $(b.dataset.note).classList.toggle('show', open);
+};
+// Phones: the data time moves from the header to the footer
+const phone = matchMedia('(max-width: 767px)');
+const placeStatus = () => phone.matches ? $('foot').append($('status')) : document.querySelector('header h1').after($('status'));
+phone.addEventListener('change', placeStatus); placeStatus();
+// Phones: language and theme in the settings sheet
+$('lang2').append(...[...$('lang').options].map(o => new Option(o.text, o.value, false, o.selected)));
+$('lang2').onchange = () => { $('lang').value = $('lang2').value; $('lang').onchange(); };
+function themeSeg() {
+  $('themeSeg').replaceChildren(...THEMES.map(p => {
+    const b = el('button', {type: 'button', onclick: () => setTheme(p)}, icon(THEME_ICONS[p], 15), t('theme_' + p));
+    b.setAttribute('aria-pressed', themePref() === p);
+    return b;
+  }));
+}
+document.addEventListener('themechange', themeSeg); themeSeg();
 $('minePeriod').dataset.default = $('feedPeriod').dataset.default = 'all';
 $('historyPeriod').dataset.desc = $('statsPeriod').dataset.desc = '1';
 const SITE = 'https://www.eventernote.com';
@@ -431,8 +507,8 @@ function card(e, tags, withTicket) {
     withTicket ? el('div', {className: 'side'}, ...ticketBits(e)) : null);
 }
 // The nearest upcoming event of mine, shown large above the list
-function renderHero(events, tagsOf) {
-  const box = $('hero'), e = events.find(x => daysTo(x.date) >= 0);
+function renderHero(e, tagsOf) {
+  const box = $('hero');
   box.hidden = !e;
   if (!e) return box.replaceChildren();
   const n = daysTo(e.date);
@@ -444,7 +520,7 @@ function renderHero(events, tagsOf) {
       el('div', {className: 'eyebrow'}, t('nextUp'), el('span', {className: 'count', textContent: rel(n)})),
       el('h3', {}, el('a', {href: `${SITE}/events/${e.id}`, target: '_blank', rel: 'noopener', textContent: e.title})),
       el('div', {className: 'mute meta'}, el('span', {}, icon('calendar', 14), fmt(e.date, {year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'}))),
-      eventMeta(e), ...tagsOf(e))].filter(Boolean));
+      eventMeta(e), ...tagsOf(e), el('div', {className: 'htk'}, ...ticketBits(e)))].filter(Boolean));
 }
 function timeline(box, events, tagsOf, withTicket = false) {
   const out = [];
@@ -523,8 +599,10 @@ function render() {
   else if (!mine) note($('mine'), t('loading'));
   else if (!mine.events.length) note($('mine'), t('noMyEvents'));
   else if (!mineShown.length) note($('mine'), t('noMatch'));
-  else timeline($('mine'), mineShown, artistTags, true);
-  if (mine && !mineErr) renderHero(mine.events, artistTags); else $('hero').hidden = true;
+  // The Up next event is shown large at the top, so the list leaves it out
+  const next = mine && !mineErr ? mine.events.find(x => daysTo(x.date) >= 0) : null;
+  renderHero(next, artistTags);
+  if (mine && !mineErr && mineShown.length) timeline($('mine'), mineShown.filter(e => e !== next), artistTags, true);
 
   // Followed artists: merge duplicate events
   const merged = new Map();
@@ -690,7 +768,7 @@ function renderStats() {
   const main = Object.entries(spend).sort((a, b) => b[1] - a[1])[0]?.[0];
 
   // value: text, or a list of lines where the lines after the first are smaller (other currencies)
-  const tile = (ic, label, value, sub, small) => el('div', {className: 'stat'},
+  const tile = (ic, label, value, sub, small, wide) => el('div', {className: 'stat' + (wide ? ' wide' : '')},
     el('div', {className: 'lb'}, icon(ic, 15), label),
     Array.isArray(value) ? el('div', {className: 'v'}, value[0], ...value.slice(1).map(v => el('small', {textContent: v})))
       : el('div', {className: 'v' + (small ? ' sm' : ''), textContent: value}),
@@ -700,7 +778,7 @@ function renderStats() {
     tile('mic', t('statArtists'), counts.size.toLocaleString(LOCALE)),
     tile('pin', t('statVenues'), places.size.toLocaleString(LOCALE)),
     tile('checkCircle', t('statTop'), artists.length ? names.get(artists[0].id) : '—', artists.length ? t('historyTimes', {n: artists[0].count}) : '', true),
-    !cfg.guest && tile('ticket', t('statSpend'), spent ? spentLines : '—', spent ? '' : t('statSpendNone'))].filter(Boolean));
+    !cfg.guest && tile('ticket', t('statSpend'), spent ? spentLines : '—', spent ? '' : t('statSpendNone'), false, true)].filter(Boolean));
 
   $('artistN').textContent = artists.length ? t('artistCount', {n: artists.length}) : '';
   if (!artists.length) { $('artistMore').hidden = true; note($('artistList'), cfg.actors.length ? t('historyNone') : t('noFollows')); }
