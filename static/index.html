@@ -131,23 +131,43 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .srow.sub{padding-left:30px;font-size:14px}.srow.sub .val{font-weight:600}.ssub{margin-bottom:2px}.srow .pct{flex:none;width:3.2em;text-align:right;color:var(--mute);font-size:12.5px}
 @media(prefers-reduced-motion:reduce){.brow .fill,.sbar i{transition:none}}
 #historyEvents{margin-top:18px}
-.cchart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;height:150px;margin-top:22px;border-bottom:1px solid var(--axis)}
-.ccol{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding:0;border-radius:0;background:none;box-shadow:none;min-width:0}
-.ccol:hover,.ccol:focus-visible{background:var(--soft)}.ccol:disabled{cursor:default;background:none}
-.ccol .b{width:min(24px,70%);border-radius:4px 4px 0 0;background:var(--bar)}
-.cchart.sel .ccol:not([aria-pressed=true]) .b{opacity:.35}
-.ccol .v{font-size:12px;font-weight:600;line-height:1;margin-bottom:4px;font-variant-numeric:tabular-nums}
+/* Column chart: each column is a button holding its count, bar and label. The baseline sits above the labels. */
+.cchart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;height:172px;margin-top:22px}
+.cchart::before{content:"";position:absolute;left:0;right:0;bottom:22px;border-top:1px solid var(--axis);pointer-events:none}
+.ccol{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding:0;border-radius:0;background:none;box-shadow:none;min-width:0;transition:opacity .2s}
+.ccol:disabled{cursor:default}.ccol:hover,.ccol:disabled:hover{background:none}
+.ccol .b{width:min(24px,70%);border-radius:6px 6px 0 0;transition:opacity .2s;
+  background:linear-gradient(to bottom,var(--accent-solid),rgb(var(--accent-solid-rgb)/.35))}
+.ccol .b.zero{height:4px;border-radius:999px;background:var(--chip)}
+.ccol .v{font-size:12px;font-weight:600;line-height:1;margin-bottom:4px;font-variant-numeric:tabular-nums;transition:transform .2s,color .2s}
+.ccol .l{flex:none;height:22px;line-height:22px;margin-top:1px;font-size:11.5px;color:var(--mute);white-space:nowrap;transition:color .2s}
+/* Nothing picked: the busiest month leads (full strength, a faint glow), the others step back */
+.ccol.peak .b{box-shadow:0 4px 18px rgb(var(--accent-solid-rgb)/.3)}
+.ccol.dim .b{opacity:.75}
+/* A month picked: it stays lit, its count and label take the accent, the rest fade */
+.cchart.sel .ccol:not([aria-pressed=true]){opacity:.35}
+.ccol[aria-pressed=true] .v,.ccol[aria-pressed=true] .l{color:var(--accent-text)}
+.ccol[aria-pressed=true] .l{font-weight:600}
+/* Spotlight: the column under the pointer (or keyboard focus) lights up and the others dim.
+   Only with a real pointer, so a tap on a phone does not leave the chart stuck half-dimmed. */
+@media(hover:hover){
+  .cchart:has(.ccol:hover) .ccol:not(:hover){opacity:.4}
+  .cchart .ccol.ccol:hover{opacity:1}.cchart .ccol:hover .b{opacity:1}.ccol:hover .v{transform:scale(1.12)}
+}
+.cchart:has(.ccol:focus-visible) .ccol:not(:focus-visible){opacity:.4}
+.cchart .ccol.ccol:focus-visible{opacity:1}.cchart .ccol:focus-visible .b{opacity:1}
+@media(min-width:768px){.ccol .b{width:min(40px,70%)}}
+@media(prefers-reduced-motion:reduce){.ccol,.ccol .b,.ccol .v,.ccol .l{transition:none}.ccol:hover .v{transform:none}}
 .ccol::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:600;
   background:color-mix(in srgb,var(--raise) 72%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
   box-shadow:var(--shadow-lg),0 0 0 1px var(--hair);color:var(--ink);font-size:12.5px;padding:5px 10px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s;z-index:3}
 .cchart{position:relative}.ccol{z-index:1}
 /* Edge columns: keep the tooltip inside the card so it can't widen the page */
 .ccol:nth-child(-n+3)::after{left:0;transform:none}.ccol:nth-last-child(-n+2)::after{left:auto;right:0;transform:none}
-.cgrid{position:absolute;left:0;right:0;bottom:0;height:calc(100% - 18px);display:flex;flex-direction:column;pointer-events:none}
-.cgrid i{flex:1;border-top:1px dashed var(--grid)}
 .ccol:hover::after,.ccol:focus-visible::after{opacity:1}
-.cx{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:5px;font-size:11.5px;color:var(--mute);text-align:center;white-space:nowrap}
 #periodCard{margin-top:14px}
+.chint{margin-left:auto;font-size:12px}
+@media(max-width:767px){.chint{flex-basis:100%;margin:-6px 0 0}}
 .card+.grid2,.grid2{margin-top:14px}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px;align-items:start}
 .hint{font-size:12.5px;margin:8px 0 2px}
 .empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:36px 16px;text-align:center;color:var(--mute)}.empty .ic{color:var(--axis)}.empty button{display:inline-flex;align-items:center;gap:6px}
@@ -349,10 +369,8 @@ dialog .dhead{position:sticky;top:-20px;z-index:5;margin:-20px -20px 0;padding:2
     <p class="mute note" id="historyNote" data-t="historyNote"></p>
     <div id="historyBody">
       <div class="card" id="periodCard">
-        <div class="card-h"><h3 class="sh" data-icon="chart"><span id="periodTitle"></span></h3><span class="mute" id="periodInfo"></span></div>
+        <div class="card-h"><h3 class="sh" data-icon="chart"><span id="periodTitle"></span></h3><span class="mute" id="periodInfo"></span><span class="mute chint" id="periodHint"></span></div>
         <div class="cchart" id="periodChart" role="group"></div>
-        <div class="cx" id="periodAxis" aria-hidden="true"></div>
-        <p class="mute hint" id="periodHint"></p>
       </div>
       <div id="historyEvents"></div>
     </div>
@@ -1043,20 +1061,22 @@ function periodChart(hp) {
   $('periodInfo').textContent = all ? t('historyTotal', {n: total}) : `${fmt(year + '-01-01', {year: 'numeric'})}・${t('eventCount', {n: total})}`;
   $('periodHint').textContent = all ? t('yearChartHint') : t('monthChartHint');
   $('periodChart').classList.toggle('sel', !!picked);
-  $('periodChart').replaceChildren(el('div', {className: 'cgrid'}, ...[1, 2, 3, 4].map(() => el('i'))), ...keys.map(k => {
+  $('periodChart').replaceChildren(...keys.map(k => {
     const n = counts.get(k) || 0, on = k === picked, tip = `${longLabel(k)}：${t('eventCount', {n})}`;
-    const b = el('button', {className: 'ccol', type: 'button', disabled: !n, onclick: () => {
+    // With nothing picked, the busiest month(s) stand out and the other months with events step back
+    const tier = picked || !n ? '' : n === top ? ' peak' : ' dim';
+    const b = el('button', {className: 'ccol' + tier, type: 'button', disabled: !n, onclick: () => {
       if (all) { $('historyPeriod').value = k; $('historyPeriodM').value = ''; }
       else $('historyPeriodM').value = on ? '' : k;  // clicking the picked month goes back to the whole year
       renderAttended();
     }},
       n ? el('span', {className: 'v', textContent: n}) : null,
-      el('span', {className: 'b', style: `height:calc((100% - 18px) * ${n / (top || 1)})`}));
+      n ? el('span', {className: 'b', style: `height:calc((100% - 41px) * ${n / top})`}) : el('span', {className: 'b zero'}),
+      el('span', {className: 'l', textContent: label(k)}));
     b.dataset.tip = tip; b.setAttribute('aria-label', tip);
     if (!all) b.setAttribute('aria-pressed', on);
     return b;
   }));
-  $('periodAxis').replaceChildren(...keys.map(k => el('span', {textContent: label(k)})));
 }
 // Decoration that screen readers skip
 const decor = n => (n.setAttribute('aria-hidden', 'true'), n);
