@@ -30,7 +30,16 @@ Data comes from Eventernote's public pages, so no Eventernote password is needed
     Browser ─HTTPS→ reverse proxy (e.g. Tailscale Funnel) → 127.0.0.1:8070 → container ─shared cache / queue→ Eventernote
                                                                           └ ./data (accounts, lists, cache, settings)
 
-It uses only the Python standard library and stores data in SQLite.
+The server is FastAPI, run by Uvicorn as a single process (rate limits and the Eventernote queue live in memory), and data is stored in SQLite (WAL mode). The front end has no build step and no npm packages.
+
+To run it without Docker:
+
+```sh
+pip install -r requirements.txt
+python server.py                         # http://127.0.0.1:8070
+pip install -r requirements-dev.txt      # only for the tests
+python -m unittest discover tests
+```
 
 ## Installation
 

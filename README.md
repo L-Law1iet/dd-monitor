@@ -30,7 +30,16 @@
     瀏覽器 ─HTTPS→ 反向代理（例：Tailscale Funnel）→ 127.0.0.1:8070 → 容器 ─共用快取／排隊→ Eventernote
                                                                           └ ./data（帳號、清單、快取、設定）
 
-程式只用 Python 標準函式庫，資料存在 SQLite。
+伺服器是 FastAPI，由 Uvicorn 以單一程序執行（速率限制和 Eventernote 的排隊都在記憶體裡），資料存在 SQLite（WAL 模式）。前端沒有建置步驟，也不需要 npm 套件。
+
+不用 Docker、直接在本機執行：
+
+```sh
+pip install -r requirements.txt
+python server.py                         # http://127.0.0.1:8070
+pip install -r requirements-dev.txt      # 跑測試才需要
+python -m unittest discover tests
+```
 
 ## 安裝
 

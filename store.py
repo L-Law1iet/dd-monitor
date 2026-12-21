@@ -93,6 +93,9 @@ def init():
     """Create tables; on first start, import the single-user config.json into an admin account."""
     DATA.mkdir(parents=True, exist_ok=True)
     with db() as c:
+        # WAL lets readers carry on while one thread writes; it is stored in the file, so setting it once is enough.
+        # Waiting for a lock is covered by connect(timeout=10), which is SQLite's busy_timeout.
+        c.execute("PRAGMA journal_mode=WAL")
         c.executescript(SCHEMA)
         _migrate(c)
         if c.execute("SELECT 1 FROM users").fetchone():

@@ -26,7 +26,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
       - run: npm ci
+      - run: pip install -r requirements-dev.txt
       - name: Check commit messages
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

@@ -30,7 +30,16 @@
     ブラウザ ─HTTPS→ リバースプロキシ（例：Tailscale Funnel）→ 127.0.0.1:8070 → コンテナ ─共有キャッシュ／順番待ち→ Eventernote
                                                                              └ ./data（アカウント、リスト、キャッシュ、設定）
 
-Python の標準ライブラリだけで動き、データは SQLite に保存します。
+サーバーは FastAPI で、Uvicorn が単一プロセスで動かします（レート制限と Eventernote の順番待ちはメモリ上にあります）。データは SQLite（WAL モード）に保存します。フロントエンドにビルド手順や npm パッケージはありません。
+
+Docker を使わずに動かす場合：
+
+```sh
+pip install -r requirements.txt
+python server.py                         # http://127.0.0.1:8070
+pip install -r requirements-dev.txt      # テストを実行するときだけ
+python -m unittest discover tests
+```
 
 ## インストール
 
