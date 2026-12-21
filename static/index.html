@@ -129,7 +129,8 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .brow .nm{flex:1;min-width:0}.brow .nm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow .nm small{color:var(--mute);font-size:12px}
 .brow .val{flex:none;font-weight:800;font-size:14px;white-space:nowrap}
 /* Spending: one stacked bar plus a legend list with the amounts */
-.sbar{display:flex;gap:2px;height:14px;margin:10px 0 10px;border-radius:999px;overflow:hidden;background:var(--chip)}
+/* Inset by the rows' padding, so the bar starts at the dots and ends at the percentages */
+.sbar{display:flex;gap:2px;height:14px;margin:10px 10px;border-radius:999px;overflow:hidden;background:var(--chip)}
 .sbar i{display:block;flex:0 1 0;min-width:3px;background:var(--c);transition:flex-grow .7s cubic-bezier(.16,1,.3,1),opacity .2s}
 /* Hover link: pointing at a row or a segment keeps that segment lit, fades the others and lights the row */
 .sbar.hl i:not(.on){opacity:.3}.srow.lit{background:var(--chip)}
