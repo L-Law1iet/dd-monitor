@@ -117,31 +117,36 @@ h1{font-size:20px;margin:0 auto 0 0;display:flex;align-items:center;gap:10px;let
 .brow:hover{background:var(--chip)}
 /* Fill strength comes per row from rankList (--al light, --ad dark): stronger on dark pages, fading with rank
    down to a floor, and from left to right */
-.brow .fill{--fa:var(--al);--fe:.375}:root[data-theme=dark] .brow .fill{--fa:var(--ad);--fe:.43}
+.brow .fill{--fa:var(--al);--fe:.545;--fl:.85}:root[data-theme=dark] .brow .fill{--fa:var(--ad);--fe:.43;--fl:.6}
 /* The fill fades towards its right end, so a short bar ending mid-name doesn't cut a hard edge through the text */
 .brow .fill{position:absolute;inset:0 auto 0 0;z-index:-1;width:0;border-radius:12px;transition:width .7s cubic-bezier(.16,1,.3,1);
   background:linear-gradient(90deg,rgb(var(--accent-solid-rgb)/var(--fa)),rgb(var(--accent-solid-rgb)/calc(var(--fa) * var(--fe))))}
 /* Anchor line on the left edge (a straight line, not a border, which would follow the rounded corners) */
-.brow .fill::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:2px;background:rgb(var(--accent-solid-rgb)/.6)}
+.brow .fill::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:2px;background:rgb(var(--accent-solid-rgb)/var(--fl))}
+/* On light pages a hairline edge shows where each fill ends against the pale card */
+:root:not([data-theme=dark]) .brow .fill{box-shadow:inset 0 0 0 1px rgb(var(--accent-solid-rgb)/.15)}
 .brow .rk{flex:none;width:1.5em;text-align:right;color:var(--mute);font-size:13px;font-weight:700}.brow .rk.top{color:var(--acc)}
 .brow .nm{flex:1;min-width:0}.brow .nm b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow .nm small{color:var(--mute);font-size:12px}
 .brow .val{flex:none;font-weight:800;font-size:14px;white-space:nowrap}
 /* Spending: one stacked bar plus a legend list with the amounts */
 .sbar{display:flex;gap:2px;height:14px;margin:10px 0 10px;border-radius:999px;overflow:hidden;background:var(--chip)}
-.sbar i{display:block;flex:0 1 0;min-width:3px;background:var(--c);transition:flex-grow .7s cubic-bezier(.16,1,.3,1)}
+.sbar i{display:block;flex:0 1 0;min-width:3px;background:var(--c);transition:flex-grow .7s cubic-bezier(.16,1,.3,1),opacity .2s}
+/* Hover link: pointing at a row or a segment keeps that segment lit, fades the others and lights the row */
+.sbar.hl i:not(.on){opacity:.3}.srow.lit{background:var(--chip)}
 .sbar i.hatch,.srow .dot.hatch{background:repeating-linear-gradient(135deg,var(--s-other) 0 2px,var(--s-other-b) 2px 4px)}
 .srow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;transition:background-color .15s}.srow:hover{background:var(--chip)}
 .srow .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
 .srow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srow.other .nm{color:var(--mute)}
 .srow .val{flex:none;font-weight:700;white-space:nowrap}
 .srow.grp{width:100%;font:inherit;text-align:left;background:none;box-shadow:none;cursor:pointer}
+.srow.grp:hover,.srow.grp.lit{background:var(--chip)}
 /* The chevron sits right after the label, so the amount and percentage line up with every other row */
 .srow.grp .nm{display:flex;align-items:center;gap:4px}.srow.grp .nm span{overflow:hidden;text-overflow:ellipsis}
 .srow.grp .ic{flex:none;color:var(--mute);transition:transform .15s}.srow.grp[aria-expanded=true] .ic{transform:rotate(180deg)}
 .srow.sub{padding-left:14px;font-size:14px}.srow.sub .val{font-weight:600}
 /* What Other holds hangs off its dot on a faint guide line (15px = row padding + half the dot); names still line up at 30px */
 .ssub{margin:0 0 2px 15px;border-left:1px solid var(--grid)}.srow .pct{flex:none;width:3.2em;text-align:right;color:var(--mute);font-size:12.5px}
-@media(prefers-reduced-motion:reduce){.brow .fill,.sbar i,.srow.grp .ic{transition:none}}
+@media(prefers-reduced-motion:reduce){.brow .fill,.sbar i,.srow,.srow.grp .ic{transition:none}}
 #historyEvents{margin-top:18px}
 /* Column chart: each column is a button holding its count, bar and label. The baseline sits above the labels. */
 .cchart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;height:172px;margin-top:22px}
@@ -1103,7 +1108,7 @@ function rankList(box, rows, limit, podium = false) {
   const row = (r, i) => {
     const fill = el('span', {className: 'fill'});
     const k = i - cards.length;  // later ranks a little lighter, never below a floor that still shows on dark pages
-    fill.style.setProperty('--al', Math.max(.10, .16 - k * .01).toFixed(3));
+    fill.style.setProperty('--al', Math.max(.15, .22 - k * .01).toFixed(3));
     fill.style.setProperty('--ad', Math.max(.18, .28 - k * .015).toFixed(3));
     fills.push([fill, Math.min(r.value / top, 1)]);
     return el('div', {className: 'brow', title: r.title}, fill,
@@ -1130,10 +1135,13 @@ function spendChart(box, rows, other, fmtBag) {
   const bars = segs.map(([c, v]) => { const i = el('i', {className: c === 'var(--s-other)' ? 'hatch' : ''}); i.style.setProperty('--c', c); i.dataset.v = v; return i; });
   const bar = decor(el('div', {className: 'sbar'}, ...bars));  // the list below carries the same numbers
   const pct = v => v > 0 && v / total < .005 ? '<1%' : Math.round(v / total * 100) + '%';
+  const otherSeg = restTwd ? segs.length - 1 : -1;
   const line = (r, c, cls = '') => {
     const d = el('span', {className: 'dot' + (c === 'var(--s-other)' ? ' hatch' : '')}); d.style.setProperty('--c', c);
-    return el('div', {className: 'srow' + cls, title: r.title}, d, el('span', {className: 'nm', textContent: r.name}),
+    const n = el('div', {className: 'srow' + cls, title: r.title}, d, el('span', {className: 'nm', textContent: r.name}),
       el('span', {className: 'val', textContent: r.label}), el('span', {className: 'pct', textContent: pct(r.twd)}));
+    n.dataset.seg = c === 'var(--s-other)' ? otherSeg : Number(c.match(/\d/)[0]) - 1;
+    return n;
   };
   // The list matches the bar: one row per colour, and Other opens to show what it holds
   const list = named.map((r, i) => line(r, `var(--s${i + 1})`));
@@ -1146,16 +1154,29 @@ function spendChart(box, rows, other, fmtBag) {
     const sub = el('div', {className: 'ssub', id: 'spendOther', hidden: !open}, ...folded.map(r =>
       el('div', {className: 'srow sub' + (r.other ? ' other' : ''), title: r.title}, el('span', {className: 'nm', textContent: r.name}),
         el('span', {className: 'val', textContent: r.label}), el('span', {className: 'pct', textContent: pct(r.twd)}))));
+    for (const n of sub.children) n.dataset.seg = otherSeg;
     const d = el('span', {className: 'dot hatch'}); d.style.setProperty('--c', 'var(--s-other)');
     const head = el('button', {type: 'button', className: 'srow grp', title: `${t('otherGroup', {n: folded.length})}：${label}`,
       onclick: () => { showAll.spend = !showAll.spend; renderStats(); }},
       d, el('span', {className: 'nm'}, el('span', {textContent: t('otherGroup', {n: folded.length})}), icon('chevron', 16)),
       el('span', {className: 'val', textContent: label}), el('span', {className: 'pct', textContent: pct(restTwd)}));
-    head.setAttribute('aria-expanded', open); head.setAttribute('aria-controls', 'spendOther');
+    head.setAttribute('aria-expanded', open); head.setAttribute('aria-controls', 'spendOther'); head.dataset.seg = otherSeg;
     list.push(head, sub);
   }
   box.replaceChildren(bar, ...list);
   grow(bars, b => { b.style.flexGrow = b.dataset.v; });
+  // Hover link between the bar and the list (mouse only: a tap on a phone would leave it stuck)
+  const light = seg => {
+    bar.classList.toggle('hl', seg != null);
+    bars.forEach((b, i) => b.classList.toggle('on', i === seg));
+    for (const r of box.querySelectorAll('.srow')) r.classList.toggle('lit', seg != null && !r.classList.contains('sub') && +r.dataset.seg === seg);
+  };
+  const hover = (node, seg) => {
+    node.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') light(seg); });
+    node.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') light(null); });
+  };
+  bars.forEach((b, i) => hover(b, i));
+  for (const r of box.querySelectorAll('.srow[data-seg]')) hover(r, +r.dataset.seg);
 }
 function moreButton(btn, key, total) {
   btn.hidden = total <= RANK_ROWS;

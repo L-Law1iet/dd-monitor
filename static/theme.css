@@ -36,6 +36,8 @@
 :root[data-accent=mono]{--a-light:#18181b;--a-dark:#f4f4f5;--accent-solid:#18181b;--accent-solid-rgb:24 24 27;--accent-button:#18181b;--accent-foreground:#fff;--accent-gradient-end:#52525b}
 :root[data-theme=dark][data-accent=mono]{--accent-solid:#f4f4f5;--accent-solid-rgb:244 244 245;--accent-button:#f4f4f5;--accent-foreground:#09090b;--accent-gradient-end:#a1a1aa}
 
-/* Spending by artist: steps of the accent for the first four, a hatched neutral for Other (told apart by texture,
-   since the lightest step and a plain grey come out about as light) */
-:root{--s1:rgb(var(--accent-solid-rgb)/1);--s2:rgb(var(--accent-solid-rgb)/.72);--s3:rgb(var(--accent-solid-rgb)/.48);--s4:rgb(var(--accent-solid-rgb)/.28)}
+/* Spending by artist: Other is a hatched neutral, told apart from the four colours by texture */
+/* Soft, muted chart colours for the first four (indigo, coral, teal, amber). Coral and amber are close, so they
+   never sit side by side in the bar. */
+:root{--s1:#6366f1;--s2:#e07a5f;--s3:#14b8a6;--s4:#d4a359}
+:root[data-theme=dark]{--s1:#7b8cde;--s2:#e08e79;--s3:#4fb3a5;--s4:#d9b36c}
